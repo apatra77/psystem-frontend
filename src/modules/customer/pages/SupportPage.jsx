@@ -10,7 +10,7 @@ import { colors } from '@/app/themes/colors'
 const FAQ = [
   { q: 'When will my order arrive?', a: 'Most orders land within 15–30 minutes. Live rider tracking opens once the store hands the parcel over.' },
   { q: 'Can I change or cancel an order?', a: 'Yes — within 15 minutes of placing it, from the order detail page, as long as the rider has not picked it up.' },
-  { q: 'How do refunds work?', a: 'Approved refunds return to the original payment method within 3–5 working days. COD refunds go to your MEDIQ wallet instantly.' },
+  { q: 'How do refunds work?', a: 'Approved refunds return to the original payment method within 3–5 working days. COD refunds go to your RG MEDICURE wallet instantly.' },
   { q: 'Why do you need my prescription?', a: 'Scheduled medicines require a valid prescription by law. A pharmacist verifies it before dispatch.' },
 ]
 

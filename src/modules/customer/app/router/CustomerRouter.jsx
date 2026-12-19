@@ -2,13 +2,14 @@ import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { ROLES } from '@/app/config/roles'
 import RoleGuard from './guards/RoleGuard'
+import CustomerAuthGuard from './guards/CustomerAuthGuard'
 import RouteFallback from '@/shared/components/feedback/RouteFallback'
 import { suspend } from './suspend'
 import CustomerLayout from '@/app/layouts/CustomerLayout'
 import AccountLayout from '@/app/layouts/AccountLayout'
 import CustomerProfileGate from './CustomerProfileGate'
+import CustomerLandingPage from '@/modules/customer/pages/CustomerLandingPage'
 
-const CustomerLandingPage = lazy(() => import('@/modules/customer/pages/CustomerLandingPage'))
 const SearchPage = lazy(() => import('@/modules/customer/pages/SearchPage'))
 const CategoriesPage = lazy(() => import('@/modules/customer/pages/CategoriesPage'))
 const OffersPage = lazy(() => import('@/modules/customer/pages/OffersPage'))
@@ -32,7 +33,10 @@ const ChatPage = lazy(() => import('@/modules/customer/pages/ChatPage'))
 const ComplaintsPage = lazy(() => import('@/modules/customer/pages/ComplaintsPage'))
 const DoctorConsultationPage = lazy(() => import('@/modules/customer/pages/DoctorConsultationPage'))
 
-/** Customer portal routes mounted under `/customer/*`. */
+/**
+ * Customer portal routes mounted under `/customer/*`. The shop home is public;
+ * every page inside the layout requires a customer session.
+ */
 export default function CustomerRouter() {
   return (
     <CustomerProfileGate>
@@ -40,7 +44,7 @@ export default function CustomerRouter() {
         <Routes>
           <Route index element={suspend(<CustomerLandingPage />, 'home')} />
 
-          <Route element={<CustomerLayout />}>
+          <Route element={<CustomerAuthGuard><CustomerLayout /></CustomerAuthGuard>}>
             <Route path="search" element={suspend(<SearchPage />, 'productGrid')} />
             <Route path="categories" element={suspend(<CategoriesPage />, 'categories')} />
             <Route path="offers" element={suspend(<OffersPage />, 'offers')} />

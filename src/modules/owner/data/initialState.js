@@ -16,7 +16,7 @@ const defaultHours = {
 
 export const INITIAL_STORE_PROFILES = {
   ind: {
-    name: 'MEDIQ — Indiranagar',
+    name: 'RG MEDICURE — Indiranagar',
     phone: '+91 98450 12345',
     email: 'indiranagar@mediq.co',
     licenseDrug: 'KA-B01-123456',
@@ -27,7 +27,7 @@ export const INITIAL_STORE_PROFILES = {
     hours: { ...defaultHours },
   },
   kor: {
-    name: 'MEDIQ — Koramangala',
+    name: 'RG MEDICURE — Koramangala',
     phone: '+91 98450 67890',
     email: 'koramangala@mediq.co',
     licenseDrug: 'KA-B01-223456',
@@ -38,7 +38,7 @@ export const INITIAL_STORE_PROFILES = {
     hours: Object.fromEntries(Object.keys(defaultHours).map((d) => [d, { open: '00:00', close: '23:59', closed: false, is24: true }])),
   },
   hsr: {
-    name: 'MEDIQ — HSR Layout',
+    name: 'RG MEDICURE — HSR Layout',
     phone: '+91 98450 55667',
     email: 'hsr@mediq.co',
     licenseDrug: 'KA-B01-323456',

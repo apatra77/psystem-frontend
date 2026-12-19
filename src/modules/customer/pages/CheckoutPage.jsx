@@ -53,7 +53,7 @@ const CHECKOUT_PAYMENT_OPTIONS = [
 // Commented out payment methods (from PAYMENT_METHODS in @/shared/mocks/pricing):
 // { id: 'upi', label: 'UPI', hint: 'GPay, PhonePe, Paytm' },
 // { id: 'card', label: 'Credit / Debit card', hint: 'Visa, Mastercard, RuPay' },
-// { id: 'wallet', label: 'MEDIQ wallet', hint: 'Balance ₹340' },
+// { id: 'wallet', label: 'RG MEDICURE wallet', hint: 'Balance ₹340' },
 
 function ScheduleFields() {
   const { watch } = useFormContext()

@@ -6,6 +6,7 @@ import { clearAccessToken, getAccessToken, setAccessToken, setForbiddenHandler, 
 import { decodeJwt, isJwtExpired, jwtRole, jwtSubject } from '@/shared/api/jwt'
 import { clearPersistedSession, readPersistedSession, writePersistedSession } from './authPersistence'
 import { AUTO_LOGOUT_IDLE_MS, ENABLE_IDLE_AUTO_LOGOUT } from '@/app/constants/app'
+import { clearSession, currentAuthScope, readSessionToken } from '@/services/authSession'
 
 const initialState = {
   token: null,
@@ -204,8 +205,15 @@ export const useAuthStore = create((set, get) => ({
   },
 }))
 
-/* A 401 anywhere tears the session down exactly once and flags it as expired. */
+/*
+ * A 401 tears down the session of the portal that made the call, exactly once.
+ * Admin-portal calls never end the customer session, and vice versa.
+ */
 setUnauthorizedHandler(() => {
+  if (currentAuthScope() === 'owner') {
+    if (readSessionToken('owner')) clearSession('owner')
+    return
+  }
   const { token, expireSession } = useAuthStore.getState()
   if (token) expireSession()
 })

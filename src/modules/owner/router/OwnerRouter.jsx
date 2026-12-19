@@ -1,8 +1,7 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
-import { getStoredAuthUser } from '@/services/auth'
-import { isJwtExpired } from '@/shared/api/jwt'
-import useAuthStore from '@/app/store/authStore'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import OwnerPortalPage from '../pages/OwnerPortalPage'
+import { useAdminSession } from '../hooks/useAdminSession'
+import { ADMIN_LOGIN_PATH, pageToPath } from '../routes'
 import DashboardView from '../views/DashboardView'
 import OrdersView from '../views/OrdersView'
 import CategoriesView from '../views/CategoriesView'
@@ -23,18 +22,30 @@ import DoctorsLayout from '../views/doctors/DoctorsLayout'
 import DoctorFormModal from '../views/doctors/DoctorFormModal'
 import DoctorProfileModal from '../views/doctors/DoctorProfileModal'
 
-/** Owner portal routes mounted under `/owner/*`. */
+/**
+ * Admin portal routes mounted under `/admin/*` (except `/admin` itself, which is
+ * the public landing page, and `/admin/login`). Signed-out visitors are sent to
+ * the admin login and returned here afterwards.
+ */
 export default function OwnerRouter() {
-  const user = getStoredAuthUser()
-  if (!user?.token || isJwtExpired(user.token)) {
-    if (user?.token) useAuthStore.getState().expireSession()
-    return <Navigate to="/" replace />
+  const signedIn = useAdminSession()
+  const location = useLocation()
+
+  if (!signedIn) {
+    return (
+      <Navigate
+        to={ADMIN_LOGIN_PATH}
+        replace
+        state={{ from: `${location.pathname}${location.search}` }}
+      />
+    )
   }
 
   return (
     <Routes>
       <Route element={<OwnerPortalPage />}>
-        <Route index element={<DashboardView />} />
+        <Route index element={<Navigate to="dashboard" replace />} />
+        <Route path="dashboard" element={<DashboardView />} />
         <Route path="orders" element={<OrdersView />} />
         <Route path="logistics" element={<LogisticsView />} />
         <Route path="products" element={<ProductsLayout />}>
@@ -55,7 +66,7 @@ export default function OwnerRouter() {
         <Route path="general-setting" element={<GeneralSettingView />} />
         <Route path="callback-requests" element={<CallbackRequestsView />} />
         <Route path="profile" element={<MyProfileView />} />
-        <Route path="*" element={<Navigate to="/owner" replace />} />
+        <Route path="*" element={<Navigate to={pageToPath('dashboard')} replace />} />
       </Route>
     </Routes>
   )

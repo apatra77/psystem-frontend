@@ -89,7 +89,7 @@ function SuccessState({ title, sub, green }) {
 function AuthTermsNotice() {
   return (
     <p className="text-center text-[11px] mt-5 leading-relaxed" style={{ color: colors.textDim }}>
-      By continuing, you agree to MEDIQ&apos;s{' '}
+      By continuing, you agree to RG MEDICURE&apos;s{' '}
       <button type="button" className="font-semibold hover:underline" style={{ color: colors.accent }}>
         Terms of Use
       </button>{' '}

@@ -22,9 +22,15 @@ const SIZE = {
 /**
  * Product subtitle: generic/salt line + group | pack row (matches search suggestions).
  */
-export default function ProductMetaStack({ product, size = 'sm', fallback = '—', className = '' }) {
+export default function ProductMetaStack({
+  product,
+  size = 'sm',
+  fallback = '—',
+  className = '',
+  showGeneric = true,
+}) {
   const tokens = SIZE[size] ?? SIZE.sm
-  const generic = resolveGenericDisplay(product)
+  const generic = showGeneric ? resolveGenericDisplay(product) : ''
   const group = cleanMeta(product?.groupName)
   const pack = cleanMeta(product?.pack)
   const hasMetaRow = Boolean(group || pack)

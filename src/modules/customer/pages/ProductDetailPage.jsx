@@ -27,8 +27,12 @@ export default function ProductDetailPage() {
   return (
     <div className="space-y-10">
       <div className="grid gap-8 lg:grid-cols-2">
-        <div className="rounded-[22px] flex items-center justify-center min-h-[320px] text-7xl" style={{ background: colors.cardBg, border: `1px solid ${colors.border}` }}>
-          💊
+        <div className="rounded-[22px] flex items-center justify-center min-h-[320px] overflow-hidden" style={{ background: colors.cardBg, border: `1px solid ${colors.border}` }}>
+          {product.imageUrl ? (
+            <img src={product.imageUrl} alt={product.name} className="max-h-[380px] w-full object-contain" />
+          ) : (
+            <span className="text-7xl" aria-hidden="true">💊</span>
+          )}
         </div>
 
         <div>

@@ -13,7 +13,6 @@ import {
   updateCartItem,
 } from '@/services/cart'
 import {
-  clampLooseQuantities,
   clampPackQuantity,
   formatLooseCartSummary,
   getCartLineMrpTotal,
@@ -29,6 +28,7 @@ import { memoizeDerived } from './memoize'
 const round = (n) => Math.round(n * 100) / 100
 
 let inFlightLoadCart = null
+let cartHydrated = false
 
 const buildLocalItem = (product, qty, cartItemId = null, looseMeta = null) => {
   const limits = getProductStockLimits(product)
@@ -178,8 +178,12 @@ export const useCartStore = create((set, get) => ({
   prescriptionId: null,
   loading: false,
 
-  loadCart: async ({ silent = false } = {}) => {
+  loadCart: async ({ silent = false, force = false } = {}) => {
     if (inFlightLoadCart) return inFlightLoadCart
+    if (!force && cartHydrated) {
+      if (!silent) set({ loading: false })
+      return
+    }
 
     if (!silent) set({ loading: true })
 
@@ -189,11 +193,13 @@ export const useCartStore = create((set, get) => ({
         const { items, cartTotal, subtotal } = parseCartPayload(payload)
         const mergedItems = preserveCartItemOrder(get().items, items)
         set({ items: mergedItems, cartTotal, subtotal, loading: false })
+        cartHydrated = true
       } catch (error) {
         set({ loading: false })
         const message = error?.message ?? 'Could not load cart'
         if (/404|not found|empty/i.test(message)) {
           set({ items: [], cartTotal: null, subtotal: null })
+          cartHydrated = true
           return
         }
         if (!silent) toast.error(message)
@@ -216,36 +222,16 @@ export const useCartStore = create((set, get) => ({
       const requestedLoose = Math.max(0, Number(qtyOrLoose.looseUnitQty) || 0)
       const unitsPerPack = getProductUnitsPerPack(clampSource)
       const requestedTotal = requestedFull * unitsPerPack + requestedLoose
+      const suppressToast = qtyOrLoose.suppressToast === true
 
       if (requestedTotal === 0) {
         if (existing) await get().removeItem(productId)
         return
       }
 
-      const clamped = clampLooseQuantities(clampSource, requestedFull, requestedLoose)
-      let fullPackQty = clamped.fullPackQty
-      let looseUnitQty = clamped.looseUnitQty
-      let totalUnits = fullPackQty * unitsPerPack + looseUnitQty
-
-      const usedInventoryFallback = totalUnits === 0 && requestedTotal > 0
-
-      if (totalUnits === 0 && requestedTotal > 0) {
-        fullPackQty = requestedFull
-        looseUnitQty = requestedLoose
-        totalUnits = requestedTotal
-      }
-
-      if (clamped.capped && !usedInventoryFallback) {
-        const max =
-          clamped.fullPackQty < requestedFull ? clamped.maxFullPacks : clamped.maxLooseUnits
-        if (max > 0) {
-          toast.error(msg('customer.maxQuantityReached', { max, name: product.name }))
-        }
-      }
-
-      if (!totalUnits) {
-        return
-      }
+      const fullPackQty = requestedFull
+      const looseUnitQty = requestedLoose
+      const totalUnits = requestedTotal
 
       const previousItems = get().items
       const looseMeta = { fullPackQty, looseUnitQty, totalUnits }
@@ -292,15 +278,18 @@ export const useCartStore = create((set, get) => ({
 
         patchCartItemId(set, productId, cartItemId, quantity ?? totalUnits)
         await refreshCartFromServer(set, get)
-        const summary = formatLooseCartSummary(
-          get().items.find((i) => String(i.id) === productId) ??
-            buildLocalItem(product, totalUnits, cartItemId, looseMeta),
-        )
-        toast.success(
-          summary?.long
-            ? `${product.name} added to cart — ${summary.long}`
-            : msg('customer.addedToCart', { name: product.name }),
-        )
+
+        if (!existing && !suppressToast) {
+          const summary = formatLooseCartSummary(
+            get().items.find((i) => String(i.id) === productId) ??
+              buildLocalItem(product, totalUnits, cartItemId, looseMeta),
+          )
+          toast.success(
+            summary?.long
+              ? `${product.name} added to cart — ${summary.long}`
+              : msg('customer.addedToCart', { name: product.name }),
+          )
+        }
       } catch (error) {
         set({ items: previousItems })
         toast.error(error?.message ?? 'Could not add item to cart')
@@ -353,21 +342,32 @@ export const useCartStore = create((set, get) => ({
     if (item.looseQuantity) return
 
     const previousItems = get().items
-    // Always clamp from the cart line — catalog products can report zero pack stock
-    // while the line is still valid, which wrongly routed increases to DELETE.
     const clampSource = productForStockClamp(item)
-    let { qty: nextQty, capped, maxQty } = clampPackQuantity(clampSource, qty)
+    const requestedQty = Math.max(0, Number(qty) || 0)
+    let nextQty = requestedQty
+    let capped = false
+    let maxQty = getProductStockLimits(clampSource).maxFullPacks
 
-    if (qty > item.qty && nextQty <= item.qty && maxQty === 0) {
-      nextQty = qty
-      capped = false
+    if (requestedQty < item.qty) {
+      nextQty = requestedQty
+    } else if (requestedQty > item.qty) {
+      const clamped = clampPackQuantity(clampSource, requestedQty)
+      nextQty = clamped.qty
+      capped = clamped.capped
+      maxQty = clamped.maxQty
+      if (nextQty <= item.qty && maxQty === 0) {
+        nextQty = requestedQty
+        capped = false
+      }
+    } else {
+      return
     }
 
     if (capped && maxQty > 0) {
       toast.error(msg('customer.maxQuantityReached', { max: maxQty, name: item.name }))
     }
 
-    if (nextQty <= 0 && qty > item.qty) {
+    if (nextQty <= 0 && requestedQty > item.qty) {
       toast.error(
         msg('customer.maxQuantityReached', {
           max: maxQty > 0 ? maxQty : item.qty,
@@ -449,6 +449,7 @@ export const useCartStore = create((set, get) => ({
       fullPackQty,
       looseUnitQty,
       totalUnits,
+      suppressToast: true,
     })
   },
 

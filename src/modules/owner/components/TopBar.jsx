@@ -84,14 +84,14 @@ export default function TopBar() {
   }
 
   const handleLogout = () => {
-    clearAuthSession()
+    clearAuthSession('owner')
     setProfileMenuOpen(false)
-    navigate('/', { replace: true })
+    navigate('/admin/login', { replace: true })
   }
 
   const openMyProfile = () => {
     setProfileMenuOpen(false)
-    navigate('/owner/profile')
+    navigate('/admin/profile')
   }
 
   const openAccountSettings = () => {

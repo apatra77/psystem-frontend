@@ -19,10 +19,10 @@ export default function Footer() {
           >
             <Activity size={13} className="text-[#04140f]" strokeWidth={2.5} />
           </div>
-          <span className="text-lg font-black text-white tracking-tight">MEDIQ</span>
+          <span className="text-lg font-black text-white tracking-tight">RG MEDICURE</span>
         </div>
         <p className="text-xs text-center font-medium" style={{ color: colors.textDim }}>
-          © 2026 MEDIQ Health Technologies Pvt. Ltd. · FSSAI Lic. No. 10019022004029 · All
+          © 2026 RG MEDICURE Health Technologies Pvt. Ltd. · FSSAI Lic. No. 10019022004029 · All
           medicines are sourced from certified distributors.
         </p>
         <div className="flex gap-5 text-xs font-semibold" style={{ color: colors.textDim }}>

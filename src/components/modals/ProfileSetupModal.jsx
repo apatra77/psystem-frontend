@@ -570,7 +570,7 @@ export default function ProfileSetupModal({
               className="text-lg font-black tracking-tight text-white"
               style={{ fontFamily: 'Manrope, sans-serif' }}
             >
-              MEDIQ
+              RG MEDICURE
             </span>
           </div>
         </div>

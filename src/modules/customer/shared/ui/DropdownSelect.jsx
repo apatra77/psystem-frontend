@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import { colors } from '@/app/themes/colors'
 
 /**
- * Custom dropdown styled for the MEDIQ dark theme.
+ * Custom dropdown styled for the RG MEDICURE dark theme.
  * Avoids native `<select>` menus that render with OS light styling on Windows.
  */
 export default function DropdownSelect({

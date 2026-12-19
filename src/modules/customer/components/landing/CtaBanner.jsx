@@ -30,7 +30,7 @@ export default function CtaBanner({ onAuth, onDownload }) {
             Start your health journey today
           </h2>
           <p className="text-sm leading-relaxed max-w-md" style={{ color: colors.textSecondary }}>
-            Join over 2 crore Indians who trust MEDIQ for their healthcare needs. Sign up free and
+            Join over 2 crore Indians who trust RG MEDICURE for their healthcare needs. Sign up free and
             get 20% off your first order.
           </p>
           <div className="flex flex-wrap gap-2 mt-5">

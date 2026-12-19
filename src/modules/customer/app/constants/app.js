@@ -14,3 +14,9 @@ export const CANCEL_WINDOW_MINUTES = 15
 export const MAX_UPLOAD_MB = 5
 export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 export const ACCEPTED_DOC_TYPES = [...ACCEPTED_IMAGE_TYPES, 'application/pdf']
+
+export const SORT_OPTIONS = [
+  { id: 'relevance', label: 'Relevance' },
+  { id: 'price-asc', label: 'Price: low to high' },
+  { id: 'price-desc', label: 'Price: high to low' },
+]

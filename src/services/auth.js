@@ -1,8 +1,21 @@
 import { API_BASE, parseJsonResponse, getErrorMessage } from './api'
 import { syncAuthStoreFromStoredUser, clearSyncedAuthStore } from '@/app/syncAuthSession'
+import {
+  clearSession,
+  currentAuthScope,
+  isOwnerRole,
+  readSessionUser,
+  scopeForRole,
+  writeSession,
+} from './authSession'
 
-const AUTH_TOKEN_KEY = 'authToken'
-const AUTH_USER_KEY = 'authUser'
+export { isOwnerRole }
+
+/** The customer zustand store mirrors the customer session only. */
+function syncCustomerStore(scope, user) {
+  if (scope === 'customer') syncAuthStoreFromStoredUser(user)
+}
+
 export async function requestLoginOtp(identifier) {
   const res = await fetch(`${API_BASE}/api/auth/login`, {
     method: 'POST',
@@ -179,9 +192,9 @@ export function saveAuthSession(apiResponse, identifier) {
     profileComplete: false,
   }
   user.profileComplete = user.hasAddress || isProfileComplete(user)
-  if (token) localStorage.setItem(AUTH_TOKEN_KEY, token)
-  localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user))
-  syncAuthStoreFromStoredUser(user)
+  const scope = scopeForRole(user.role)
+  writeSession(scope, { token: token || undefined, user })
+  syncCustomerStore(scope, user)
   return user
 }
 
@@ -197,7 +210,7 @@ export function skipProfileSetup() {
   const user = getStoredAuthUser()
   if (!user) return null
   const updated = { ...user, profileSkipped: true }
-  localStorage.setItem(AUTH_USER_KEY, JSON.stringify(updated))
+  writeSession(currentAuthScope(), { user: updated })
   return updated
 }
 
@@ -225,8 +238,9 @@ export function updateStoredUserProfile({ fullName, email, mobile, countryCode, 
     profileComplete: false,
   }
   updated.profileComplete = updated.hasAddress || isProfileComplete(updated)
-  localStorage.setItem(AUTH_USER_KEY, JSON.stringify(updated))
-  syncAuthStoreFromStoredUser(updated)
+  const scope = currentAuthScope()
+  writeSession(scope, { user: updated })
+  syncCustomerStore(scope, updated)
   return updated
 }
 
@@ -240,27 +254,20 @@ export function getUserInitials(user) {
   return getEmailInitials(user?.email)
 }
 
-export function getStoredAuthUser() {
-  try {
-    const raw = localStorage.getItem(AUTH_USER_KEY)
-    return raw ? JSON.parse(raw) : null
-  } catch {
-    return null
-  }
+export function getStoredAuthUser(scope = currentAuthScope()) {
+  return readSessionUser(scope)
 }
 
-export function clearAuthSession() {
-  localStorage.removeItem(AUTH_TOKEN_KEY)
-  localStorage.removeItem(AUTH_USER_KEY)
-  clearSyncedAuthStore()
+export function clearAuthSession(scope = currentAuthScope()) {
+  clearSession(scope)
+  if (scope === 'customer') clearSyncedAuthStore()
 }
 
-const OWNER_ROLES = new Set(['ADMIN', 'OWNER', 'STORE_ADMIN', 'STORE_OWNER', 'SUPER_ADMIN'])
-
-export function isOwnerRole(role) {
-  return OWNER_ROLES.has(String(role ?? '').toUpperCase())
+/** Role in a raw login/OTP response, before anything is stored. */
+export function roleFromAuthResponse(apiResponse) {
+  return apiResponse?.data?.role ?? apiResponse?.role ?? null
 }
 
 export function getPostLoginPath(user) {
-  return isOwnerRole(user?.role) ? '/owner' : '/customer'
+  return isOwnerRole(user?.role) ? '/admin/dashboard' : '/customer'
 }

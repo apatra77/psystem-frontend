@@ -4,13 +4,14 @@ import { ChevronDown, MapPin, Menu, RotateCcw, ShoppingCart, X, Zap } from 'luci
 import ProductSearchAutocomplete from '@/modules/customer/components/ProductSearchAutocomplete'
 import Logo from '@/shared/ui/Logo'
 import CustomerProfileMenu from '@/modules/customer/components/CustomerProfileMenu'
-import { PATHS, buildPath } from '@/app/router/paths'
+import { PATHS } from '@/app/router/paths'
 import { useCartStore } from '@/app/store/cartStore'
 import { useOrderStore } from '@/app/store/orderStore'
 import { fetchUserProfile } from '@/services/user'
 import { HOME_NAV } from '@/shared/mocks/customerHome'
 import { colors } from '@/app/themes/colors'
 import { SECTION_MAX, SECTION_X } from './layout'
+import { isHomeNavActive, resolveHomeNavPath } from './categoryNav'
 
 function getAddressLines(address) {
   if (!address) return ''
@@ -28,19 +29,6 @@ function getAddressLines(address) {
  * category strip). Below `lg` the pincode chip and category strip collapse into
  * a disclosure panel so the row never wraps on a phone.
  */
-function resolveHomeNavPath(item) {
-  if (item.to && PATHS.customer[item.to]) return PATHS.customer[item.to]
-  if (item.slug) return buildPath(PATHS.customer.category, { slug: item.slug })
-  return PATHS.customer.home
-}
-
-function isHomeNavActive(item, pathname) {
-  const target = resolveHomeNavPath(item)
-  if (item.to === 'consultation') return pathname === PATHS.customer.consultation
-  if (item.slug) return pathname.includes(`/category/${item.slug}`)
-  return pathname === target
-}
-
 export default function HomeHeader() {
   const location = useLocation()
   const [query, setQuery] = useState('')
@@ -106,7 +94,7 @@ export default function HomeHeader() {
     >
       <div className={`${SECTION_MAX} ${SECTION_X}`}>
         <div className="flex items-center gap-3 py-3 lg:gap-5">
-          <Link to={PATHS.customer.home} aria-label="MEDIQ home">
+          <Link to={PATHS.customer.home} aria-label="RG MEDICURE home">
             <Logo />
           </Link>
 

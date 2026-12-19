@@ -8,7 +8,7 @@ import { SECTION_MAX, SECTION_X } from './layout'
 /** Consult / diagnostics / auto-refill trio. One column on phone, three from `md`. */
 export default function ServiceCards() {
   return (
-    <section className={`${SECTION_MAX} ${SECTION_X} pt-11`} aria-label="MEDIQ services">
+    <section className={`${SECTION_MAX} ${SECTION_X} pt-11`} aria-label="RG MEDICURE services">
       <ul className="grid gap-3.5 sm:grid-cols-2 md:grid-cols-3">
         {SERVICES.map((service, i) => (
           <Reveal as="li" key={service.id} delay={i * 90}>

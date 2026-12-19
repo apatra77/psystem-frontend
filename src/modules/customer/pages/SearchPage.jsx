@@ -8,12 +8,13 @@ import EmptyState from '@/shared/ui/EmptyState'
 import PageHeader from '@/shared/ui/PageHeader'
 import DropdownSelect from '@/shared/ui/DropdownSelect'
 import { ShimmerBar, ShimmerCard } from '@/shared/components/shimmer/primitives'
-import { useCatalogStore } from '@/app/store/catalogStore'
+import { useCatalogStore, productMatchesAnyBrand } from '@/app/store/catalogStore'
 import { useCustomerProductBrowse } from '@/modules/customer/hooks/useCustomerProductBrowse'
 import { useCustomerProductSearch } from '@/modules/customer/hooks/useCustomerProductSearch'
 import { PATHS, buildPath } from '@/app/router/paths'
+import { SORT_OPTIONS } from '@/app/constants/app'
 import { fetchCategories } from '@/services/products'
-import { BRANDS, SORT_OPTIONS, productMatchesAnyShopBrand } from '@/shared/mocks/catalog'
+import { fetchShopBrands } from '@/services/groups'
 import { colors } from '@/app/themes/colors'
 import { resolveCustomerProductStock } from '@/modules/customer/utils/looseQuantity'
 
@@ -44,7 +45,7 @@ function applyClientFilters(
   return products.filter((p) => {
     if (q && !`${p.name} ${p.brand} ${p.desc}`.toLowerCase().includes(q)) return false
     if (!skipCategory && filters.category !== 'all' && p.cat !== filters.category) return false
-    if (!skipBrands && filters.brands.length && !productMatchesAnyShopBrand(p, filters.brands)) return false
+    if (!skipBrands && filters.brands.length && !productMatchesAnyBrand(p, filters.brands)) return false
     if (p.price < filters.minPrice || p.price > filters.maxPrice) return false
     if (
       !skipInStock &&
@@ -137,7 +138,7 @@ export default function SearchPage() {
   const resultsTopRef = useRef(null)
   const scrollAfterPageChangeRef = useRef(false)
 
-  const { filters, setFilter, resetFilters, toggleBrand, categories } = useCatalogStore()
+  const { filters, setFilter, resetFilters, toggleBrand, categories, brands } = useCatalogStore()
   const fromDeals = state?.fromDeals === true
   const isSearchMode = urlQuery.trim().length > 0
   const activeCategorySlug =
@@ -181,6 +182,15 @@ export default function SearchPage() {
         }
       } catch {
         /* Keep existing categories on failure. */
+      }
+    })()
+
+    ;(async () => {
+      try {
+        const names = await fetchShopBrands()
+        if (!cancelled) useCatalogStore.getState().setBrandsFromApi(names)
+      } catch {
+        /* Brand filter stays hidden when groups cannot be loaded. */
       }
     })()
 
@@ -384,16 +394,18 @@ export default function SearchPage() {
             />
           </FilterBlock>
 
-              <FilterBlock title="Brand">
-            <div className="space-y-1.5 max-h-[220px] overflow-y-auto pr-1">
-              {BRANDS.map((b) => (
-                <label key={b} className="flex items-start gap-2 text-[12px] leading-snug cursor-pointer" style={{ color: colors.textMuted }}>
-                  <input type="checkbox" className="accent-[#40deaa] mt-0.5 shrink-0" checked={filters.brands.includes(b)} onChange={() => toggleBrand(b)} />
-                  <span title={b}>{b}</span>
-                </label>
-              ))}
-            </div>
-          </FilterBlock>
+          {brands.length > 0 && (
+            <FilterBlock title="Brand">
+              <div className="space-y-1.5 max-h-[220px] overflow-y-auto pr-1">
+                {brands.map((b) => (
+                  <label key={b} className="flex items-start gap-2 text-[12px] leading-snug cursor-pointer" style={{ color: colors.textMuted }}>
+                    <input type="checkbox" className="accent-[#40deaa] mt-0.5 shrink-0" checked={filters.brands.includes(b)} onChange={() => toggleBrand(b)} />
+                    <span title={b}>{b}</span>
+                  </label>
+                ))}
+              </div>
+            </FilterBlock>
+          )}
 
           <FilterBlock title="Availability">
             <label className="flex items-center gap-2 text-[12.5px] cursor-pointer mb-1.5" style={{ color: colors.textMuted }}>

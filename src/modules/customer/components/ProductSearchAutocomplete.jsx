@@ -30,6 +30,12 @@ function ProductThumb({ product }) {
   )
 }
 
+/**
+ * `canNavigate(path)` gates every navigation (submit or suggestion pick); return
+ * false to stay put, e.g. while a sign-in prompt takes over.
+ * `variant="public"` is the taller pre-login field, where Enter submits the
+ * typed query when no suggestion is highlighted.
+ */
 export default function ProductSearchAutocomplete({
   value,
   onChange,
@@ -37,7 +43,10 @@ export default function ProductSearchAutocomplete({
   placeholder = 'Search medicines, salt composition, lab tests…',
   className = '',
   compact = false,
+  variant = 'default',
+  canNavigate,
 }) {
+  const isPublic = variant === 'public'
   const navigate = useNavigate()
   const containerRef = useRef(null)
   const blurTimerRef = useRef(null)
@@ -73,22 +82,23 @@ export default function ProductSearchAutocomplete({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [showDropdown])
 
+  const goTo = (path) => {
+    if (canNavigate && !canNavigate(path)) return
+    navigate(path)
+  }
+
   const goToShop = (term = trimmed) => {
     const next = term.trim()
     setFilter({ query: next })
     setOpen(false)
     onSubmitSearch?.(next)
-    if (next) {
-      navigate(`${PATHS.customer.search}?${new URLSearchParams({ q: next })}`)
-    } else {
-      navigate(PATHS.customer.search)
-    }
+    goTo(next ? `${PATHS.customer.search}?${new URLSearchParams({ q: next })}` : PATHS.customer.search)
   }
 
   const goToProduct = (product) => {
     if (blurTimerRef.current) clearTimeout(blurTimerRef.current)
     setOpen(false)
-    navigate(buildPath(PATHS.customer.product, { id: product.id }))
+    goTo(buildPath(PATHS.customer.product, { id: product.id }))
   }
 
   const handleFocus = () => {
@@ -110,6 +120,7 @@ export default function ProductSearchAutocomplete({
     if (!showDropdown || suggestions.length === 0) {
       if (event.key === 'Enter') {
         event.preventDefault()
+        if (isPublic && trimmed) goToShop()
       }
       return
     }
@@ -136,8 +147,12 @@ export default function ProductSearchAutocomplete({
   return (
     <div ref={containerRef} className={`relative min-w-0 flex-1 ${className}`}>
       <div
-        className={`flex items-center gap-2 rounded-[14px] ${compact ? 'px-3 py-2' : 'py-1.5 pl-4 pr-1.5'}`}
-        style={{ background: 'rgba(255,255,255,.07)', border: `1px solid ${colors.borderStrong}` }}
+        className={
+          isPublic
+            ? 'flex h-12 items-center gap-2 rounded-[12px] border border-[rgba(157,195,180,0.22)] bg-[#172B24] pl-4 pr-1.5 transition-[border-color,box-shadow] focus-within:border-[#40deaa] focus-within:shadow-[0_0_0_3px_rgba(64,222,170,0.14)]'
+            : `flex items-center gap-2 rounded-[14px] ${compact ? 'px-3 py-2' : 'py-1.5 pl-4 pr-1.5'}`
+        }
+        style={isPublic ? undefined : { background: 'rgba(255,255,255,.07)', border: `1px solid ${colors.borderStrong}` }}
       >
         <input
           value={value}
@@ -149,7 +164,7 @@ export default function ProductSearchAutocomplete({
           onBlur={handleBlur}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className="min-w-0 flex-1 bg-transparent text-[13px] outline-none"
+          className={`min-w-0 flex-1 bg-transparent outline-none ${isPublic ? 'text-[14px] placeholder:text-[#68a892]' : 'text-[13px]'}`}
           style={{ color: colors.textBright }}
           aria-label="Search products"
           aria-expanded={showDropdown}

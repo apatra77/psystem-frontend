@@ -6,12 +6,12 @@
  */
 export const STATIC_PAGES = {
   about: {
-    title: 'About MEDIQ',
+    title: 'About RG MEDICURE',
     subtitle: 'A licensed online pharmacy built around pharmacist-verified care.',
     sections: [
       {
         heading: 'What we do',
-        body: 'MEDIQ delivers genuine medicines, wellness products and home diagnostics across India. Every order is checked by a registered pharmacist before it is dispatched, and prescription medicines are dispensed only against a valid prescription.',
+        body: 'RG MEDICURE delivers genuine medicines, wellness products and home diagnostics across India. Every order is checked by a registered pharmacist before it is dispatched, and prescription medicines are dispensed only against a valid prescription.',
       },
       {
         heading: 'How we source',
@@ -49,7 +49,7 @@ export const STATIC_PAGES = {
 
   terms: {
     title: 'Terms & Conditions',
-    subtitle: 'The agreement between you and MEDIQ when you use this service.',
+    subtitle: 'The agreement between you and RG MEDICURE when you use this service.',
     sections: [
       {
         heading: 'Using the service',
@@ -69,7 +69,7 @@ export const STATIC_PAGES = {
       },
       {
         heading: 'Liability',
-        body: 'MEDIQ is a dispensing pharmacy, not a substitute for medical advice. Always follow your practitioner’s guidance and read the leaflet supplied with your medicine.',
+        body: 'RG MEDICURE is a dispensing pharmacy, not a substitute for medical advice. Always follow your practitioner’s guidance and read the leaflet supplied with your medicine.',
       },
     ],
   },

@@ -52,14 +52,14 @@ export const TESTIMONIALS = [
   {
     name: 'Priya Kapoor',
     role: 'Working Professional',
-    text: 'MEDIQ delivered my medicines in under 2 hours. The price comparison feature saved me ₹400 this month!',
+    text: 'RG MEDICURE delivered my medicines in under 2 hours. The price comparison feature saved me ₹400 this month!',
     avatar: 'PK',
     stars: 5,
   },
   {
     name: 'Dr. Arun Mehta',
     role: 'General Physician',
-    text: 'I recommend MEDIQ to all my patients. The prescription management system is incredibly well designed.',
+    text: 'I recommend RG MEDICURE to all my patients. The prescription management system is incredibly well designed.',
     avatar: 'AM',
     stars: 5,
   },

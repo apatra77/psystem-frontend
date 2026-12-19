@@ -44,7 +44,7 @@ export default function DownloadModal({ onClose }) {
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
       style={{
         background: 'rgba(5,15,12,0.75)',
         backdropFilter: 'blur(10px)',
@@ -78,7 +78,7 @@ export default function DownloadModal({ onClose }) {
           >
             <Smartphone size={26} className="text-[#04140f]" />
           </div>
-          <h2 className="text-xl font-black text-white mb-1">Get the MEDIQ App</h2>
+          <h2 className="text-xl font-black text-white mb-1">Get the RG MEDICURE App</h2>
           <p className="text-sm mb-6" style={{ color: colors.textSecondary }}>
             Scan the QR code or tap a button below
           </p>

@@ -74,6 +74,6 @@ export const INITIAL_NOTIFICATIONS = [
 ]
 
 export const SUPPORT_THREADS = [
-  { id: 'th1', with: 'Store · MEDIQ Indiranagar', last: 'We have packed your order.', at: '2026-07-28T03:58:00.000Z' },
+  { id: 'th1', with: 'Store · RG MEDICURE Indiranagar', last: 'We have packed your order.', at: '2026-07-28T03:58:00.000Z' },
   { id: 'th2', with: 'Delivery partner · Imran S.', last: 'I am at the gate.', at: '2026-07-28T04:06:00.000Z' },
 ]

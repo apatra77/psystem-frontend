@@ -343,7 +343,7 @@ export default function DoctorFormModal() {
 
   const returnTo = useMemo(() => {
     const candidate = location.state?.returnTo
-    return typeof candidate === 'string' && candidate.startsWith('/owner') ? candidate : '/owner/doctors'
+    return typeof candidate === 'string' && candidate.startsWith('/admin/') ? candidate : '/admin/doctors'
   }, [location.state?.returnTo])
 
   const close = () => navigate(returnTo)

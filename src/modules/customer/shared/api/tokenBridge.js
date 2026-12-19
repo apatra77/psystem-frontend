@@ -13,6 +13,8 @@
  *
  * This module also breaks the import cycle store -> axios -> store.
  */
+import '@/services/authSession'
+
 const PERSIST_TOKEN = true
 const STORAGE_KEY = 'authToken'
 

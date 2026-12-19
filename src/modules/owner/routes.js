@@ -17,15 +17,16 @@ export const OWNER_PAGES = [
   'profile',
 ]
 
+export const ADMIN_BASE = '/admin'
+export const ADMIN_LOGIN_PATH = `${ADMIN_BASE}/login`
+
 export function pathToPage(pathname) {
-  if (pathname === '/owner' || pathname === '/owner/') return 'dashboard'
-  const segment = pathname.replace(/^\/owner\/?/, '').split('/')[0]
+  const segment = pathname.replace(/^\/admin\/?/, '').split('/')[0]
   return OWNER_PAGES.includes(segment) ? segment : 'dashboard'
 }
 
 export function pageToPath(page) {
-  if (page === 'dashboard') return '/owner'
-  return `/owner/${page}`
+  return `${ADMIN_BASE}/${page}`
 }
 
 export function useOwnerPage() {

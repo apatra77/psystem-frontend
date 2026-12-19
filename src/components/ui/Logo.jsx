@@ -3,7 +3,7 @@ import { Activity } from 'lucide-react'
 export default function Logo({ size = 'md' }) {
   const iconSize = size === 'sm' ? 13 : 16
   const boxSize = size === 'sm' ? 'w-7 h-7' : 'w-8 h-8'
-  const textSize = size === 'sm' ? 'text-lg' : 'text-xl'
+  const textSize = size === 'sm' ? 'text-sm' : 'text-base'
 
   return (
     <div className="flex items-center gap-2 flex-shrink-0">
@@ -20,7 +20,7 @@ export default function Logo({ size = 'md' }) {
         className={`${textSize} font-black tracking-tight text-white`}
         style={{ letterSpacing: '-0.03em' }}
       >
-        MEDIQ
+        RG MEDICURE
       </span>
     </div>
   )

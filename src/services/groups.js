@@ -144,6 +144,41 @@ export async function fetchGroupsSearch({
   return inFlightGroupsSearchRequest
 }
 
+const SHOP_BRANDS_PAGE_SIZE = 100
+const SHOP_BRANDS_MAX_PAGES = 20
+
+let inFlightShopBrandsRequest = null
+let cachedShopBrands = null
+
+/** All manufacturer group names (sorted, de-duplicated) for the customer shop brand filter. */
+export async function fetchShopBrands({ force = false } = {}) {
+  if (inFlightShopBrandsRequest) return inFlightShopBrandsRequest
+  if (!force && cachedShopBrands) return cachedShopBrands
+
+  inFlightShopBrandsRequest = (async () => {
+    const names = new Map()
+    for (let page = 0; page < SHOP_BRANDS_MAX_PAGES; page += 1) {
+      const payload = await authFetch(
+        `/api/groups?${buildGroupsQuery({ page, size: SHOP_BRANDS_PAGE_SIZE })}`,
+        {},
+        PRODUCT_API_BASE,
+      )
+      const result = parseGroupsPage(payload)
+      result.items.forEach((group) => {
+        const name = String(group.name ?? '').trim()
+        if (name && group.name !== 'Unnamed') names.set(name.toLowerCase(), name)
+      })
+      if (result.isLast || result.items.length === 0 || page + 1 >= result.totalPages) break
+    }
+    cachedShopBrands = [...names.values()].sort((a, b) => a.localeCompare(b))
+    return cachedShopBrands
+  })().finally(() => {
+    inFlightShopBrandsRequest = null
+  })
+
+  return inFlightShopBrandsRequest
+}
+
 /** POST /api/groups — add group */
 export async function createGroup({ groupName }) {
   const trimmedName = String(groupName ?? '').trim()

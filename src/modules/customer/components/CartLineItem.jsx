@@ -9,6 +9,7 @@ import {
   formatPackCartSummary,
   getCartLineSubtotal,
   getProductUnitsPerPack,
+  hasLooseStyleCartLine,
   isLooseCartLine,
 } from '@/modules/customer/utils/looseQuantity'
 import { fmtDecimalINR } from '@/app/utils/format'
@@ -79,7 +80,7 @@ function QuantityChip({ children }) {
 }
 
 function CartLineQuantity({ item, pending, onPackChange, onLooseChange }) {
-  if (isLooseCartLine(item)) {
+  if (isLooseCartLine(item) || hasLooseStyleCartLine(item)) {
     const unitsPerPack = getProductUnitsPerPack(item)
     const fullPackQty = Number(item.fullPackQty) || 0
     const looseUnitQty = Number(item.looseUnitQty) || 0

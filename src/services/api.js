@@ -1,13 +1,12 @@
 import { notifyUnauthorized } from '@/shared/api/tokenBridge'
+import { readSessionToken } from './authSession'
 
-export const API_BASE = 'http://66.116.246.58:8080'
-export const PRODUCT_API_BASE = 'http://66.116.246.58:8081'
-export const CART_API_BASE = 'http://66.116.246.58:8083'
-export const PAYMENT_API_BASE = 'http://66.116.246.58:8084'
-export const INVENTORY_API_BASE = 'http://66.116.246.58:8085'
-export const DOCTOR_API_BASE = 'http://66.116.246.58:8086'
-const AUTH_TOKEN_KEY = 'authToken'
-
+export const API_BASE = 'https://rgmedicure.com/user'
+export const PRODUCT_API_BASE = 'https://rgmedicure.com/product'
+export const CART_API_BASE = 'https://rgmedicure.com/order'
+export const PAYMENT_API_BASE = 'https://rgmedicure.com/payment'
+export const INVENTORY_API_BASE = 'https://rgmedicure.com/inventory'
+export const DOCTOR_API_BASE = 'https://rgmedicure.com/doctor'
 let handlingUnauthorized = false
 
 function handleUnauthorizedResponse() {
@@ -40,7 +39,7 @@ export function getErrorMessage(data, status) {
 }
 
 export function getAuthToken() {
-  return localStorage.getItem(AUTH_TOKEN_KEY)
+  return readSessionToken()
 }
 
 export function authHeaders(extra = {}) {

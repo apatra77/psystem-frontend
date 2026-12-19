@@ -23,12 +23,27 @@ import {
   saveAuthSession,
   getPostLoginPath,
   isOwnerRole,
+  roleFromAuthResponse,
 } from '../../services/auth'
 import { colors } from '../../theme/colors'
 
 const RESEND_SECONDS = 30
+const ADMIN_ONLY_ERROR = 'This account does not have access to the admin portal.'
 
-export default function AuthModal({ onClose, redirectPath }) {
+/**
+ * OTP sign-in modal.
+ * - `onSuccess(user)` takes over post-login routing; without it the modal navigates itself.
+ * - `requireAdmin` rejects non-admin accounts before any session is stored.
+ * - `dismissible={false}` hides the close button (standalone login screens).
+ */
+export default function AuthModal({
+  onClose,
+  redirectPath,
+  onSuccess,
+  requireAdmin = false,
+  dismissible = true,
+  heading = 'Sign in to RG MEDICURE',
+}) {
   const navigate = useNavigate()
   const [mode, setMode] = useState('login')
 
@@ -61,7 +76,7 @@ export default function AuthModal({ onClose, redirectPath }) {
 
   useEffect(() => {
     const fn = (e) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape' && dismissible) onClose?.()
     }
     window.addEventListener('keydown', fn)
     document.body.style.overflow = 'hidden'
@@ -69,7 +84,7 @@ export default function AuthModal({ onClose, redirectPath }) {
       window.removeEventListener('keydown', fn)
       document.body.style.overflow = ''
     }
-  }, [onClose])
+  }, [onClose, dismissible])
 
   useEffect(() => {
     if (resendSeconds <= 0) return
@@ -127,7 +142,15 @@ export default function AuthModal({ onClose, redirectPath }) {
     setOtpError('')
     try {
       const data = await verifyLoginOtp(lEmail.trim(), otp)
+      if (requireAdmin && !isOwnerRole(roleFromAuthResponse(data))) {
+        setOtpError(ADMIN_ONLY_ERROR)
+        return
+      }
       const user = saveAuthSession(data, lEmail.trim())
+      if (onSuccess) {
+        onSuccess(user)
+        return
+      }
       onClose()
       const destination =
         redirectPath && !isOwnerRole(user?.role) ? redirectPath : getPostLoginPath(user)
@@ -191,7 +214,7 @@ export default function AuthModal({ onClose, redirectPath }) {
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
       style={{
         background: 'rgba(5,15,12,0.75)',
         backdropFilter: 'blur(10px)',
@@ -240,21 +263,25 @@ export default function AuthModal({ onClose, redirectPath }) {
               className="text-lg font-black tracking-tight text-white"
               style={{ fontFamily: 'Manrope, sans-serif' }}
             >
-              MEDIQ
+              RG MEDICURE
             </span>
           </div>
 
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center transition-colors"
-            style={{
-              background: 'rgba(255,255,255,0.08)',
-              color: colors.textSecondary,
-            }}
-            aria-label="Close"
-          >
-            <X size={15} />
-          </button>
+          {dismissible ? (
+            <button
+              onClick={onClose}
+              className="w-8 h-8 rounded-full flex items-center justify-center transition-colors"
+              style={{
+                background: 'rgba(255,255,255,0.08)',
+                color: colors.textSecondary,
+              }}
+              aria-label="Close"
+            >
+              <X size={15} />
+            </button>
+          ) : (
+            <div className="w-8" />
+          )}
         </div>
 
         {mode === 'login' && (
@@ -265,7 +292,7 @@ export default function AuthModal({ onClose, redirectPath }) {
                   className="text-2xl font-black text-white"
                   style={{ letterSpacing: '-0.025em' }}
                 >
-                  Sign in to MEDIQ
+                  {heading}
                 </h2>
                 <p className="text-sm mt-2 leading-relaxed" style={{ color: colors.textSecondary }}>
                   Enter your email or mobile number to receive a one-time password.
@@ -368,7 +395,7 @@ export default function AuthModal({ onClose, redirectPath }) {
         {mode === 'signup' && (
           <div className="px-7 pt-5 pb-7" style={{ animation: 'slideIn 0.22s ease both' }}>
             {sDone ? (
-              <SuccessState title="Account created! 🎉" sub="Welcome to MEDIQ. Redirecting…" />
+              <SuccessState title="Account created! 🎉" sub="Welcome to RG MEDICURE. Redirecting…" />
             ) : (
               <form onSubmit={submitSignup} noValidate>
                 <div className="text-center mb-5">
@@ -379,7 +406,7 @@ export default function AuthModal({ onClose, redirectPath }) {
                     Create Account ✨
                   </h2>
                   <p className="text-sm mt-1" style={{ color: colors.textSecondary }}>
-                    Join millions on MEDIQ — it&apos;s free
+                    Join millions on RG MEDICURE — it&apos;s free
                   </p>
                 </div>
                 <div className="space-y-3">
@@ -443,7 +470,7 @@ export default function AuthModal({ onClose, redirectPath }) {
                   </Field>
                 </div>
                 <p className="text-[11px] mt-2.5 leading-relaxed" style={{ color: colors.textDim }}>
-                  By signing up you agree to MEDIQ&apos;s{' '}
+                  By signing up you agree to RG MEDICURE&apos;s{' '}
                   <span className="font-semibold cursor-pointer hover:underline" style={{ color: colors.accent }}>
                     Terms
                   </span>{' '}

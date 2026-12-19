@@ -58,9 +58,9 @@ export const ROUTES = {
     legal: '/customer/legal/:slug',
   },
 
-  owner: {
-    root: '/owner',
-    dashboard: '/owner',
+  admin: {
+    login: '/admin/login',
+    dashboard: '/admin/dashboard',
   },
 
   errors: {
