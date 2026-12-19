@@ -12,18 +12,7 @@ import { updateProductStatus } from '@/services/products'
 import { toast } from '@/app/store/uiStore'
 import { colors } from '@/theme/colors'
 
-function ProductThumb({ imageUrl, name }) {
-  if (imageUrl) {
-    return (
-      <img
-        src={imageUrl}
-        alt={name ?? 'Product'}
-        className="w-[42px] h-[42px] rounded-[10px] flex-shrink-0 object-cover"
-        style={{ border: '1px solid rgba(255,255,255,0.12)' }}
-      />
-    )
-  }
-
+function ProductThumb() {
   return (
     <div
       className="w-[42px] h-[42px] rounded-[10px] flex-shrink-0 flex items-center justify-center text-[8px] font-bold text-center leading-tight px-1"
@@ -33,7 +22,7 @@ function ProductThumb({ imageUrl, name }) {
         background: 'rgba(255,255,255,0.03)',
       }}
     >
-      No image
+      Drop an image
     </div>
   )
 }
@@ -209,7 +198,7 @@ export default function ProductsList() {
             type="button"
             onClick={() => {
               setAddMenuOpen(false)
-              navigate('/admin/products/add')
+              navigate('/owner/products/add')
             }}
             className="text-[12.5px] font-extrabold rounded-l-[11px] pl-[18px] pr-3.5 py-2.5 cursor-pointer whitespace-nowrap"
             style={{
@@ -249,7 +238,7 @@ export default function ProductsList() {
                   type="button"
                   onClick={() => {
                     setAddMenuOpen(false)
-                    navigate('/admin/products/add')
+                    navigate('/owner/products/add')
                   }}
                   className="w-full flex items-center gap-2 px-2.5 py-2 text-[12.5px] font-bold rounded-[9px] cursor-pointer hover:bg-white/6 text-left"
                   style={{ color: colors.textHighlight }}
@@ -338,11 +327,11 @@ export default function ProductsList() {
                 <tr key={p.id} className="border-b border-white/6 hover:bg-white/3">
                   <td className="px-3 py-2.5">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <ProductThumb imageUrl={p.imageUrl} name={p.name} />
+                      <ProductThumb />
                       <div className="min-w-0">
                         <button
                           type="button"
-                          onClick={() => navigate(`/admin/products/${p.id}`)}
+                          onClick={() => navigate(`/owner/products/${p.id}`)}
                           className="block w-full truncate text-[12.5px] font-bold text-white hover:text-[#40deaa] cursor-pointer text-left"
                           title={p.name}
                         >
@@ -397,7 +386,7 @@ export default function ProductsList() {
                     <div className="flex items-center justify-center gap-1">
                       <button
                         type="button"
-                        onClick={() => navigate(`/admin/products/${p.id}`)}
+                        onClick={() => navigate(`/owner/products/${p.id}`)}
                         className="w-[30px] h-[30px] rounded-[9px] flex items-center justify-center cursor-pointer hover:bg-white/8 hover:text-white transition-colors"
                         style={{ color: colors.textSecondary }}
                         aria-label="Edit product"

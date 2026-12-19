@@ -1,7 +1,6 @@
 import { authFetch, CART_API_BASE } from './api'
 import {
   getProductStockLimits,
-  productAllowsLoose,
   resolveProductLooseMeta,
   resolveLooseSaleAllowed,
 } from '@/modules/customer/utils/looseQuantity'
@@ -96,8 +95,7 @@ export function mapCartLineToStoreItem(line) {
   const packings = product.packings ?? line.packings
   const primaryPacking = Array.isArray(packings) ? packings[0] : null
   const looseMeta = resolveProductLooseMeta({ ...product, packings })
-  let looseSaleAllowed =
-    resolveLooseSaleAllowed(line, product) || productAllowsLoose(product)
+  const looseSaleAllowed = resolveLooseSaleAllowed(line, product)
 
   const price =
     Number(pick(line, 'price', 'unitPrice', 'sellingPrice', 'salePrice')) ||
@@ -115,8 +113,6 @@ export function mapCartLineToStoreItem(line) {
     looseSaleAllowed && looseUnitQtyRaw != null && looseUnitQtyRaw !== ''
       ? Number(looseUnitQtyRaw)
       : looseSaleAllowed && pick(line, 'looseQuantity') != null && pick(line, 'looseQuantity') !== ''
-        && (typeof pick(line, 'looseQuantity') === 'number' ||
-            (typeof pick(line, 'looseQuantity') === 'string' && !Number.isNaN(Number(pick(line, 'looseQuantity')))))
         ? Number(pick(line, 'looseQuantity'))
         : NaN
 
@@ -254,10 +250,8 @@ export async function addCartItem({ productId, quantity, price, packQuantity, lo
   }
 
   if (packQuantity != null || looseQuantity != null) {
-    const looseUnits = Number(looseQuantity ?? 0)
     body.packQuantity = Number(packQuantity ?? 0)
-    body.looseQuantity = looseUnits
-    body.looseUnitQuantity = looseUnits
+    body.looseQuantity = Number(looseQuantity ?? 0)
   } else {
     body.quantity = Number(quantity ?? 1)
   }
@@ -275,21 +269,17 @@ export async function addCartItem({ productId, quantity, price, packQuantity, lo
 /** Build PUT body for a cart line from store item + target qty. */
 export function buildCartLineUpdateBody(item, nextQty) {
   const qty = Math.max(0, Number(nextQty) || 0)
-  const packMode =
-    item?.cartUpdateMode === 'pack' ||
-    (item?.packBased && !item?.looseQuantity && Number.isFinite(Number(item.fullPackQty)))
+  const mode = item?.cartUpdateMode === 'pack' || (item?.packBased && item?.looseQuantity) ? 'pack' : 'quantity'
 
   if (item?.looseQuantity) {
-    const looseUnits = Number(item.looseUnitQty) || 0
     return {
       packQuantity: Number(item.fullPackQty) || 0,
-      looseQuantity: looseUnits,
-      looseUnitQuantity: looseUnits,
+      looseQuantity: Number(item.looseUnitQty) || 0,
     }
   }
 
-  if (packMode) {
-    return { packQuantity: qty, looseQuantity: 0, looseUnitQuantity: 0 }
+  if (mode === 'pack') {
+    return { packQuantity: qty, looseQuantity: 0 }
   }
 
   return { quantity: qty }
@@ -304,7 +294,6 @@ export async function updateCartItem(itemId, payload) {
       ? {
           packQuantity: Number(options.packQuantity ?? 0),
           looseQuantity: Number(options.looseQuantity ?? 0),
-          looseUnitQuantity: Number(options.looseQuantity ?? 0),
         }
       : { quantity: Number(options.quantity ?? 1) }
 

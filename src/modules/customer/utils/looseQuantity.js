@@ -132,36 +132,6 @@ export function getProductStockLimits(product = {}) {
   }
 }
 
-/** Stock limits when picking qty to buy — avoids zero caps when catalog omits loose unit counts. */
-export function getPurchaseStockLimits(product = {}) {
-  const limits = getProductStockLimits(product)
-  const allowsLoose = productAllowsLoose(product) || limits.looseSaleAllowed
-
-  if (!allowsLoose || !isProductInStock(product)) {
-    return { ...limits, looseSaleAllowed: allowsLoose }
-  }
-
-  let { maxFullPacks, maxLooseUnits } = limits
-
-  if (maxFullPacks <= 0) {
-    const fullFallback = Number(product.fullPackQuantity)
-    const stockFallback = Math.max(0, Number(product.stock) || 0)
-    if (Number.isFinite(fullFallback) && fullFallback > 0) maxFullPacks = fullFallback
-    else if (stockFallback > 0) maxFullPacks = stockFallback
-  }
-
-  if (maxLooseUnits <= 0 && maxFullPacks > 0) {
-    const unitsPerPack = getProductUnitsPerPack(product)
-    maxLooseUnits = Math.max(unitsPerPack - 1, 1)
-  }
-
-  return {
-    maxFullPacks,
-    maxLooseUnits,
-    looseSaleAllowed: allowsLoose,
-  }
-}
-
 export function clampPackQuantity(product, requestedQty) {
   const { maxFullPacks } = getProductStockLimits(product)
   const requested = Math.max(0, Number(requestedQty) || 0)
@@ -174,10 +144,8 @@ export function clampPackQuantity(product, requestedQty) {
   return { qty, capped: requested > maxFullPacks, maxQty: maxFullPacks }
 }
 
-export function clampLooseQuantities(product, fullPackQty, looseUnitQty, { forPurchase = false } = {}) {
-  const { maxFullPacks, maxLooseUnits, looseSaleAllowed } = forPurchase
-    ? getPurchaseStockLimits(product)
-    : getProductStockLimits(product)
+export function clampLooseQuantities(product, fullPackQty, looseUnitQty) {
+  const { maxFullPacks, maxLooseUnits, looseSaleAllowed } = getProductStockLimits(product)
   const requestedFull = Math.max(0, Number(fullPackQty) || 0)
   const requestedLoose = Math.max(0, Number(looseUnitQty) || 0)
   const nextFull = Math.min(requestedFull, maxFullPacks)
@@ -190,57 +158,6 @@ export function clampLooseQuantities(product, fullPackQty, looseUnitQty, { forPu
     maxFullPacks,
     maxLooseUnits,
   }
-}
-
-/** Same pack/loose resolution as cart `addItem` (clamp + inventory fallback). */
-export function resolveLoosePurchaseQuantities(product, fullPackQty, looseUnitQty) {
-  const clampSource = productForStockClamp(product)
-  const requestedFull = Math.max(0, Number(fullPackQty) || 0)
-  const requestedLoose = Math.max(0, Number(looseUnitQty) || 0)
-  const unitsPerPack = getProductUnitsPerPack(clampSource)
-  const requestedTotal = requestedFull * unitsPerPack + requestedLoose
-
-  const clamped = clampLooseQuantities(clampSource, requestedFull, requestedLoose, { forPurchase: true })
-  let full = clamped.fullPackQty
-  let loose = clamped.looseUnitQty
-  let totalUnits = full * unitsPerPack + loose
-  const usedInventoryFallback = totalUnits === 0 && requestedTotal > 0
-
-  if (usedInventoryFallback) {
-    full = requestedFull
-    loose = requestedLoose
-    totalUnits = requestedTotal
-  }
-
-  return {
-    fullPackQty: full,
-    looseUnitQty: loose,
-    totalUnits,
-    capped: clamped.capped && !usedInventoryFallback,
-    usedInventoryFallback,
-    maxFullPacks: clamped.maxFullPacks,
-    maxLooseUnits: clamped.maxLooseUnits,
-  }
-}
-
-/** Pack + loose counts when opening the loose modal from an existing cart line. */
-export function resolveLooseCountsFromCartLine(item, product = {}) {
-  if (!item) return { fullPackQty: 0, looseUnitQty: 0 }
-
-  const unitsPerPack = getProductUnitsPerPack(item.unitsPerPack != null ? item : product)
-  const hasFp = item.fullPackQty != null && item.fullPackQty !== '' && !Number.isNaN(Number(item.fullPackQty))
-  const hasLu = item.looseUnitQty != null && item.looseUnitQty !== '' && !Number.isNaN(Number(item.looseUnitQty))
-  let fullPackQty = hasFp ? Math.max(0, Number(item.fullPackQty)) : 0
-  let looseUnitQty = hasLu ? Math.max(0, Number(item.looseUnitQty)) : 0
-  const fromParts = fullPackQty * unitsPerPack + looseUnitQty
-  const qtyTotal = Number(item.qty) || 0
-
-  if (fromParts === 0 && qtyTotal > 0) {
-    fullPackQty = Math.floor(qtyTotal / unitsPerPack)
-    looseUnitQty = qtyTotal % unitsPerPack
-  }
-
-  return { fullPackQty, looseUnitQty }
 }
 
 export function productForStockClamp(source = {}) {
@@ -257,34 +174,12 @@ export function productForStockClamp(source = {}) {
   return source
 }
 
-function applyCartLineStockFloors(context = {}, cartLine = null) {
-  if (!cartLine) return context
-
-  const currentFull = Number(cartLine.fullPackQty) || 0
-  const currentLoose = Number(cartLine.looseUnitQty) || 0
-  const purchaseLimits = getPurchaseStockLimits(context)
-
-  return {
-    ...context,
-    maxFullPacks: Math.max(
-      Number(context.maxFullPacks) || 0,
-      currentFull,
-      purchaseLimits.maxFullPacks,
-    ),
-    maxLooseUnits: Math.max(
-      Number(context.maxLooseUnits) || 0,
-      currentLoose,
-      purchaseLimits.maxLooseUnits,
-    ),
-  }
-}
-
 /** Merge catalog product with cart line inventory for loose clamp / modal steppers. */
 export function mergeLooseStockContext(product = {}, cartLine = null) {
   if (!cartLine) return productForStockClamp(product)
 
   const fromLine = productForStockClamp(cartLine)
-  const merged = {
+  return {
     ...product,
     ...fromLine,
     id: product.id ?? cartLine.id,
@@ -299,8 +194,6 @@ export function mergeLooseStockContext(product = {}, cartLine = null) {
     looseSaleAllowed: true,
     looseQuantity: true,
   }
-
-  return applyCartLineStockFloors(merged, cartLine)
 }
 
 export function resolveLooseSaleAllowed(item, product = {}) {
@@ -327,32 +220,6 @@ export function productAllowsLoose(product) {
 
 export function isLooseCartLine(item) {
   return item?.looseSaleAllowed === true && item?.looseQuantity === true
-}
-
-/** Whether this cart line uses pack + loose unit counts (including after GET cart refresh). */
-export function hasLooseStyleCartLine(item) {
-  if (!item) return false
-  if (isLooseCartLine(item)) return true
-  const full = Number(item.fullPackQty) || 0
-  const loose = Number(item.looseUnitQty) || 0
-  return item.looseSaleAllowed === true && item.packBased === true && (full > 0 || loose > 0)
-}
-
-/** Qty to show on ADD/stepper controls when API returns pack fields but qty is missing. */
-export function resolveCartLineDisplayQty(item) {
-  if (!item) return 0
-
-  if (hasLooseStyleCartLine(item) || isLooseCartLine(item)) {
-    const full = Number(item.fullPackQty) || 0
-    const loose = Number(item.looseUnitQty) || 0
-    const total = full * getProductUnitsPerPack(item) + loose
-    if (total > 0) return total
-  }
-
-  const summary = formatLooseCartSummary(item)
-  if (summary?.totalUnits > 0) return summary.totalUnits
-
-  return Number(item.qty) || 0
 }
 
 export function getProductUnitsPerPack(product) {
@@ -395,7 +262,7 @@ export function formatLooseUnitLine(product) {
 }
 
 export function formatLooseCartSummary(item) {
-  if (!isLooseCartLine(item) && !hasLooseStyleCartLine(item)) return null
+  if (!isLooseCartLine(item)) return null
 
   const parts = []
   const packLabel = item.packLabel ?? 'Pack'

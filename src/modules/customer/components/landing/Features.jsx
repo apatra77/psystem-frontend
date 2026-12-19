@@ -24,7 +24,7 @@ export default function Features() {
           in one place
         </h2>
         <p className="text-base font-medium max-w-md mx-auto" style={{ color: colors.textSecondary }}>
-          From a headache to a health checkup — RG MEDICURE handles it all.
+          From a headache to a health checkup — MEDIQ handles it all.
         </p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

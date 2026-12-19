@@ -32,7 +32,7 @@ const INVENTORY_PATH = pageToPath('inventory')
 const LOW_STOCK_THRESHOLD = 20
 
 function openProductEditor(navigate, productId) {
-  navigate(`/admin/products/${productId}`, { state: { returnTo: INVENTORY_PATH } })
+  navigate(`/owner/products/${productId}`, { state: { returnTo: INVENTORY_PATH } })
 }
 
 const STATUS_FILTERS = [
@@ -120,23 +120,7 @@ function FilterSelect({ value, options, onChange, minWidth = 170 }) {
   )
 }
 
-function formatStockValueForCard(raw) {
-  if (raw == null || raw === '') return { value: '—', title: undefined }
-  const num = Number(raw)
-  if (!Number.isFinite(num)) return { value: '—', title: undefined }
-
-  const full = fmtDecimalINR(num)
-  if (full.length <= 16) return { value: full, title: full }
-
-  const compact = `₹${num.toLocaleString('en-IN', {
-    notation: 'compact',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  })}`
-  return { value: compact, title: full }
-}
-
-function MetricCard({ label, value, hint, icon: Icon, tone = 'default', valueTitle }) {
+function MetricCard({ label, value, hint, icon: Icon, tone = 'default' }) {
   const toneStyles = {
     default: { bg: 'rgba(64,222,170,0.16)', border: 'rgba(64,222,170,0.34)', color: colors.accent, valueColor: '#fff' },
     mint: { bg: 'rgba(64,222,170,0.16)', border: 'rgba(64,222,170,0.34)', color: colors.accent, valueColor: colors.accent },
@@ -147,29 +131,22 @@ function MetricCard({ label, value, hint, icon: Icon, tone = 'default', valueTit
   }
   const meta = toneStyles[tone] ?? toneStyles.default
 
-  const tooltip =
-    valueTitle ?? (typeof value === 'string' && value.length > 14 ? value : undefined)
-
   return (
-    <GlassCard className="px-4 py-4 flex flex-col min-h-[118px] min-w-0 overflow-hidden">
+    <GlassCard className="px-4 py-4 flex flex-col min-h-[118px]">
       <div
         className="w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0"
         style={{ background: meta.bg, border: `1px solid ${meta.border}` }}
       >
         <Icon size={16} style={{ color: meta.color }} />
       </div>
-      <div className="text-[10px] font-bold tracking-[0.1em] uppercase mt-3 truncate" style={{ color: colors.textDim }}>
+      <div className="text-[10px] font-bold tracking-[0.1em] uppercase mt-3" style={{ color: colors.textDim }}>
         {label}
       </div>
-      <div
-        className="mt-1.5 min-w-0 w-full max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(15px,2.8vw,22px)] font-extrabold leading-tight tracking-tight tabular-nums"
-        style={{ color: meta.valueColor }}
-        title={tooltip}
-      >
+      <div className="text-[22px] font-extrabold tracking-tight mt-1.5 tabular-nums" style={{ color: meta.valueColor }}>
         {value}
       </div>
       {hint && (
-        <div className="text-[11px] font-semibold mt-1 truncate" style={{ color: colors.textDim }}>
+        <div className="text-[11px] font-semibold mt-1" style={{ color: colors.textDim }}>
           {hint}
         </div>
       )}
@@ -286,17 +263,16 @@ export default function InventoryView() {
 
   const lowStockThreshold = summary?.lowStockThreshold ?? LOW_STOCK_THRESHOLD
 
-  const metrics = useMemo(() => {
-    const stockValue = formatStockValueForCard(summary?.totalStockValue)
-    return {
+  const metrics = useMemo(
+    () => ({
       totalProducts: summary?.totalProducts ?? 0,
       inStock: summary?.inStock ?? 0,
       lowStock: summary?.lowStock ?? 0,
       outOfStock: summary?.outOfStock ?? 0,
-      totalStockValue: stockValue.value,
-      totalStockValueTitle: stockValue.title,
-    }
-  }, [summary])
+      totalStockValue: summary?.totalStockValue,
+    }),
+    [summary],
+  )
 
   const handleExport = async () => {
     setExporting(true)
@@ -315,7 +291,7 @@ export default function InventoryView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3.5 min-w-0 [&>*]:min-w-0">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3.5">
         <MetricCard
           label="Total Products"
           value={metrics.totalProducts.toLocaleString('en-IN')}
@@ -345,8 +321,7 @@ export default function InventoryView() {
         />
         <MetricCard
           label="Total Stock Value"
-          value={metrics.totalStockValue}
-          valueTitle={metrics.totalStockValueTitle}
+          value={metrics.totalStockValue != null ? fmtDecimalINR(metrics.totalStockValue) : '—'}
           hint="At MRP"
           icon={IndianRupee}
           tone="purple"

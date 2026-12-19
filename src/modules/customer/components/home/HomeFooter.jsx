@@ -50,7 +50,7 @@ export default function HomeFooter() {
 
         <div className="flex flex-col gap-2 text-[11px] sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[#66887D]">
-            © {year} RG MEDICURE · Medicines are dispensed only against valid prescriptions
+            © {year} MEDIQ · Medicines are dispensed only against valid prescriptions
           </p>
           <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-1 gap-y-1">
             {[

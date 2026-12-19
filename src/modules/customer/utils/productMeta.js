@@ -10,7 +10,7 @@ export function formatGenericLabel(brand) {
   const raw = cleanMeta(brand)
   if (!raw) return ''
   const lowered = raw.toLowerCase()
-  if (lowered === 'mediq' || lowered === 'rg medicure' || lowered === 'generic') return ''
+  if (lowered === 'mediq' || lowered === 'generic') return ''
   return raw
     .split('+')
     .map((part) => titleCase(part.trim().toLowerCase()))
@@ -21,7 +21,7 @@ export function formatGenericLabel(brand) {
 /** Dot-separated generic · group · pack for cards and product detail. */
 export function productMetaParts(product) {
   const brand = cleanMeta(product?.brand)
-  const brandPart = brand && !['mediq', 'rg medicure'].includes(brand.toLowerCase()) ? brand : ''
+  const brandPart = brand && brand.toLowerCase() !== 'mediq' ? brand : ''
   return [brandPart, cleanMeta(product?.groupName), cleanMeta(product?.pack)].filter(Boolean)
 }
 
@@ -34,6 +34,6 @@ export function resolveGenericDisplay(product) {
   const formatted = formatGenericLabel(product?.brand)
   if (formatted) return formatted
   const raw = cleanMeta(product?.brand)
-  if (!raw || ['mediq', 'rg medicure'].includes(raw.toLowerCase())) return ''
+  if (!raw || raw.toLowerCase() === 'mediq') return ''
   return raw
 }

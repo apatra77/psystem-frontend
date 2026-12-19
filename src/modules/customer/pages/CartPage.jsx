@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ShoppingCart, Tag } from 'lucide-react'
 import Button from '@/shared/ui/Button'
@@ -23,6 +23,10 @@ export default function CartPage() {
   const { items, coupon, loading, removeItem, applyCoupon, removeCoupon } = useCartStore()
   const totals = useCartStore((s) => s.totals())
   const needsRx = useCartStore((s) => s.requiresPrescription())
+
+  useEffect(() => {
+    useCartStore.getState().loadCart()
+  }, [])
 
   const closeDeleteModal = () => {
     if (deleting) return

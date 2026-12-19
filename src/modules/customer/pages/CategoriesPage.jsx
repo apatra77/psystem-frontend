@@ -11,7 +11,7 @@ import { colors } from '@/app/themes/colors'
  */
 export default function CategoriesPage() {
   const categories = useCatalogStore((s) => s.categories)
-  const categoriesLoaded = useCatalogStore((s) => s.categoriesLoaded)
+  const products = useCatalogStore((s) => s.products)
 
   useEffect(() => {
     let cancelled = false
@@ -19,7 +19,7 @@ export default function CategoriesPage() {
     ;(async () => {
       try {
         const payload = await fetchCategories()
-        if (!cancelled) {
+        if (!cancelled && payload.length > 0) {
           useCatalogStore.getState().setCategoriesFromApi(payload)
         }
       } catch {
@@ -32,23 +32,19 @@ export default function CategoriesPage() {
     }
   }, [])
 
+  const countFor = (slug) => products.filter((p) => p.cat === slug).length
+
   return (
     <div>
       <PageHeader
         title="Shop by category"
-        subtitle={
-          categories.length > 0
-            ? `${categories.length} categories · everything from daily medicines to home diagnostics`
-            : categoriesLoaded
-              ? 'No categories available right now'
-              : 'Loading categories…'
-        }
+        subtitle={`${categories.length} categories · everything from daily medicines to home diagnostics`}
       />
 
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {categories.map((category) => {
           const accent = category.accent ?? colors.accent
-          const productCount = category.count ?? 0
+          const productCount = countFor(category.slug) || category.count
 
           return (
             <li key={category.id}>

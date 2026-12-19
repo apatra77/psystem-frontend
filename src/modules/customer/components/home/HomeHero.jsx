@@ -5,7 +5,6 @@ import useParallax from '@/shared/hooks/useParallax'
 import useMediaQuery from '@/shared/hooks/useMediaQuery'
 import { HERO, HERO_STORE_CLOSED } from '@/shared/mocks/customerHome'
 import { useCustomerStoreOpen } from '@/modules/customer/hooks/useCustomerStoreOpen'
-import { useCatalogStore } from '@/app/store/catalogStore'
 import { colors } from '@/app/themes/colors'
 import { SECTION_MAX, SECTION_X } from './layout'
 
@@ -17,11 +16,6 @@ import { SECTION_MAX, SECTION_X } from './layout'
 export default function HomeHero() {
   const isStoreOpen = useCustomerStoreOpen()
   const showDecor = useMediaQuery('(min-width: 1024px)')
-  const totalProducts = useCatalogStore((s) => s.totalProducts)
-  const subtitle =
-    totalProducts > 0
-      ? `${totalProducts.toLocaleString('en-IN')} products available. ${HERO.subtitle}`
-      : HERO.subtitle
 
   const layerFront = useParallax(0.24, { enabled: showDecor })
   const layerMid = useParallax(0.36, { enabled: showDecor })
@@ -96,7 +90,7 @@ export default function HomeHero() {
           </h1>
 
           <p className="mt-3.5 max-w-[420px] text-[14px] leading-relaxed sm:text-[15px]" style={{ color: colors.textMuted }}>
-            {subtitle}
+            {HERO.subtitle}
           </p>
 
           <div className="mt-6 flex flex-wrap gap-3">

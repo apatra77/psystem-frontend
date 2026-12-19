@@ -5,27 +5,36 @@ import Hero from '../components/landing/Hero'
 import Features from '../components/landing/Features'
 import CtaBanner from '../components/landing/CtaBanner'
 import Footer from '../components/landing/Footer'
+import AuthModal from '../components/modals/AuthModal'
 import DownloadModal from '../components/modals/DownloadModal'
 import CallbackRequestModal from '@/modules/customer/components/CallbackRequestModal'
-import { useCustomerAuthPrompt } from '@/app/providers/customerAuthPrompt'
+import { getPostLoginPath, getStoredAuthUser, isOwnerRole } from '../services/auth'
 import { colors } from '../theme/colors'
 
 const DEFAULT_CUSTOMER_PATH = '/customer'
 
-/** Public marketing page shown at `/admin`. */
 export default function LandingPage() {
   const navigate = useNavigate()
-  const { requireAuth } = useCustomerAuthPrompt()
   const [modal, setModal] = useState(null)
+  const [authRedirectPath, setAuthRedirectPath] = useState(DEFAULT_CUSTOMER_PATH)
 
-  /* Buttons may pass their click event here, so only a string counts as a target. */
-  const openAuth = (target) => {
-    const redirectTo = typeof target === 'string' && target ? target : DEFAULT_CUSTOMER_PATH
-    if (requireAuth({ redirectTo })) navigate(redirectTo)
+  const openAuth = (redirectPath = DEFAULT_CUSTOMER_PATH) => {
+    const user = getStoredAuthUser()
+    if (user && !isOwnerRole(user.role)) {
+      navigate(redirectPath || getPostLoginPath(user))
+      return
+    }
+    setAuthRedirectPath(redirectPath || DEFAULT_CUSTOMER_PATH)
+    setModal('auth')
   }
 
   const openDownload = () => setModal('download')
   const openCallback = () => setModal('callback')
+
+  const closeAuth = () => {
+    setModal(null)
+    setAuthRedirectPath(DEFAULT_CUSTOMER_PATH)
+  }
 
   return (
     <div
@@ -42,6 +51,7 @@ export default function LandingPage() {
       <CtaBanner onAuth={openAuth} onDownload={openDownload} />
       <Footer />
 
+      {modal === 'auth' && <AuthModal onClose={closeAuth} redirectPath={authRedirectPath} />}
       {modal === 'download' && <DownloadModal onClose={() => setModal(null)} />}
       {modal === 'callback' && <CallbackRequestModal onClose={() => setModal(null)} />}
     </div>

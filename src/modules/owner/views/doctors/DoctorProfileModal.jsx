@@ -81,7 +81,7 @@ export default function DoctorProfileModal() {
 
   const returnTo = useMemo(() => {
     const candidate = location.state?.returnTo
-    return typeof candidate === 'string' && candidate.startsWith('/admin/') ? candidate : '/admin/doctors'
+    return typeof candidate === 'string' && candidate.startsWith('/owner') ? candidate : '/owner/doctors'
   }, [location.state?.returnTo])
 
   const close = () => navigate(returnTo)
@@ -157,7 +157,7 @@ export default function DoctorProfileModal() {
                 <>
                   <button
                     type="button"
-                    onClick={() => navigate(`/admin/doctors/${doctor.id}/edit`, { state: { returnTo: `/admin/doctors/${doctor.id}` } })}
+                    onClick={() => navigate(`/owner/doctors/${doctor.id}/edit`, { state: { returnTo: `/owner/doctors/${doctor.id}` } })}
                     className="inline-flex items-center justify-center gap-1.5 text-[12px] font-extrabold px-3.5 py-2 rounded-[10px] cursor-pointer"
                     style={{ color: colors.accentText, background: colors.primaryBtn }}
                   >

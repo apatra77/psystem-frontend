@@ -1,11 +1,4 @@
-import { useEffect, useState } from 'react'
-import Header from '@/components/landing/Header'
-import ProductSearchAutocomplete from '@/modules/customer/components/ProductSearchAutocomplete'
-import DownloadModal from '@/components/modals/DownloadModal'
-import CallbackRequestModal from '@/modules/customer/components/CallbackRequestModal'
-import StorefrontSubNav from '@/modules/customer/components/home/StorefrontSubNav'
-import { useCustomerAuthPrompt } from '@/app/providers/customerAuthPrompt'
-import { selectIsAuthenticated, useAuthStore } from '@/app/store/authStore'
+import { useEffect, useMemo, useState } from 'react'
 import {
   AppTrustBand,
   CategoryAisles,
@@ -16,59 +9,60 @@ import {
   OfferTicker,
   ProductRail,
 } from '@/modules/customer/components/home'
+import { RAILS } from '@/shared/mocks/customerHome'
 import { colors } from '@/app/themes/colors'
 import { useCatalogStore } from '@/app/store/catalogStore'
 import { useCartStore } from '@/app/store/cartStore'
 import {
   fetchCategories,
-  fetchCustomerProductsPage,
+  fetchCustomerProducts,
   mapProductToRailItem,
 } from '@/services/products'
 
-const DEALS_RAIL = {
-  id: 'deals',
-  title: 'Deals of the day',
-  sub: 'Refreshed every 24 hrs',
-  accent: '#40deaa',
-}
-
-const DEALS_RAIL_SIZE = 5
+const DEALS_RAIL = RAILS.find((rail) => rail.id === 'deals') ?? RAILS[0]
 
 /**
- * Storefront home, served publicly at `/` and to signed-in customers at `/customer`.
- * Signed-out visitors get the public header (sign in, download, call back);
- * every protected link or action on the page goes through the sign-in prompt.
- * Categories and the deals rail load from the product APIs on mount; sections
- * with no data are hidden.
+ * Landing page for a signed-in customer.
+ * Deals rail loads live products from the product API on mount.
  */
 export default function CustomerLandingPage() {
-  const isSignedIn = useAuthStore(selectIsAuthenticated)
-  const { requireAuth, requestLogin } = useCustomerAuthPrompt()
-  const [dealsItems, setDealsItems] = useState([])
+  const [dealsItems, setDealsItems] = useState(DEALS_RAIL.items)
   const [dealsLoading, setDealsLoading] = useState(true)
   const [callbackBarOpen, setCallbackBarOpen] = useState(true)
-  const [publicModal, setPublicModal] = useState(null)
-  const [publicQuery, setPublicQuery] = useState('')
 
   useEffect(() => {
     let cancelled = false
 
     ;(async () => {
-      const [categories, catalogPage] = await Promise.all([
-        fetchCategories().catch(() => []),
-        fetchCustomerProductsPage([], { page: 0 }).catch(() => null),
-      ])
-      if (cancelled) return
+      try {
+        const [categories, catalogItems] = await Promise.all([
+          fetchCategories().catch(() => []),
+          fetchCustomerProducts().catch(() => []),
+        ])
+        if (cancelled) return
 
-      const catalog = useCatalogStore.getState()
-      catalog.setCategoriesFromApi(categories)
+        if (categories.length > 0) {
+          useCatalogStore.getState().setCategoriesFromApi(categories)
+        }
 
-      if (catalogPage) {
-        catalog.mergeProducts(catalogPage.products)
-        catalog.setTotalProducts(catalogPage.totalElements)
-        setDealsItems(catalogPage.products.slice(0, DEALS_RAIL_SIZE).map(mapProductToRailItem))
+        if (catalogItems.length > 0) {
+          useCatalogStore.getState().mergeProducts(catalogItems)
+
+          const railItems = catalogItems.slice(0, 5).map(mapProductToRailItem)
+          setDealsItems(railItems)
+        }
+      } catch {
+        /* Keep mock data on failure — rest of the page still works. */
       }
-      setDealsLoading(false)
+
+      if (!cancelled) {
+        try {
+          await useCartStore.getState().loadCart({ silent: true })
+        } catch {
+          /* Header badge falls back to empty/local cart on failure. */
+        }
+        setDealsLoading(false)
+      }
     })()
 
     return () => {
@@ -76,24 +70,10 @@ export default function CustomerLandingPage() {
     }
   }, [])
 
-  useEffect(() => {
-    if (!isSignedIn) return
-    useCartStore.getState().loadCart({ silent: true }).catch(() => {
-      /* Header badge falls back to empty/local cart on failure. */
-    })
-  }, [isSignedIn])
-
-  const publicSearch = (
-    <ProductSearchAutocomplete
-      value={publicQuery}
-      onChange={setPublicQuery}
-      variant="public"
-      placeholder="Search medicines, salt composition, lab tests..."
-      canNavigate={(path) => requireAuth({ redirectTo: path })}
-    />
+  const rails = useMemo(
+    () => [{ ...DEALS_RAIL, items: dealsItems }, ...RAILS.filter((rail) => rail.id !== 'deals')],
+    [dealsItems],
   )
-
-  const showDeals = dealsLoading || dealsItems.length > 0
 
   return (
     <div
@@ -101,34 +81,21 @@ export default function CustomerLandingPage() {
       style={{ background: colors.pageBg, color: colors.text, overflowX: 'clip' }}
     >
       <OfferTicker />
-      {isSignedIn ? (
-        <HomeHeader />
-      ) : (
-        <Header
-          search={publicSearch}
-          subnav={<StorefrontSubNav canNavigate={(path) => requireAuth({ redirectTo: path })} />}
-          onAuth={() => requestLogin()}
-          onDownload={() => setPublicModal('download')}
-          onCallback={() => setPublicModal('callback')}
-        />
-      )}
+      <HomeHeader />
 
       <main className="flex-1">
         <HomeHero />
         <CategoryAisles />
 
-        {showDeals && (
-          <ProductRail rail={{ ...DEALS_RAIL, items: dealsItems }} loading={dealsLoading} />
-        )}
+        {rails.map((rail) => (
+          <ProductRail key={rail.id} rail={rail} loading={rail.id === 'deals' && dealsLoading} />
+        ))}
 
         <AppTrustBand />
       </main>
 
       <HomeFooter />
       <FloatingOrderCallbackBar onDismiss={() => setCallbackBarOpen(false)} />
-
-      {publicModal === 'download' && <DownloadModal onClose={() => setPublicModal(null)} />}
-      {publicModal === 'callback' && <CallbackRequestModal onClose={() => setPublicModal(null)} />}
     </div>
   )
 }

@@ -4,16 +4,10 @@ import { useCartStore } from '@/app/store/cartStore'
 import { fmtINR } from '@/app/utils/format'
 import { colors } from '@/app/themes/colors'
 import LooseQuantityModal from '@/modules/customer/components/LooseQuantityModal'
-import { useCustomerAuthPrompt } from '@/app/providers/customerAuthPrompt'
-import { PATHS, buildPath } from '@/app/router/paths'
 import {
   formatLooseCartSummary,
-  getProductUnitsPerPack,
-  hasLooseStyleCartLine,
   mergeLooseStockContext,
   productAllowsLoose,
-  resolveCartLineDisplayQty,
-  resolveLooseCountsFromCartLine,
 } from '@/modules/customer/utils/looseQuantity'
 
 /**
@@ -31,15 +25,12 @@ export default function CartAddControl({
 }) {
   const addItem = useCartStore((s) => s.addItem)
   const setQty = useCartStore((s) => s.setQty)
-  const setLooseQty = useCartStore((s) => s.setLooseQty)
   const cartItem = useCartStore((s) => s.items.find((i) => String(i.id) === String(product.id)))
-  const cartQty = resolveCartLineDisplayQty(cartItem)
+  const cartQty = cartItem?.qty ?? 0
   const [pending, setPending] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
-  const { requireAuth } = useCustomerAuthPrompt()
 
-  const looseCartLine = hasLooseStyleCartLine(cartItem)
-  const allowsLoose = productAllowsLoose(product) || looseCartLine
+  const allowsLoose = productAllowsLoose(product)
   const looseProduct = useMemo(
     () => (cartItem ? mergeLooseStockContext(product, cartItem) : product),
     [product, cartItem],
@@ -83,12 +74,6 @@ export default function CartAddControl({
 
   const add = (e) => {
     stop(e)
-    const signedIn = requireAuth({
-      redirectTo: buildPath(PATHS.customer.product, { id: product.id }),
-      /* Loose items need the quantity picker, so they just land on the product page. */
-      onAuthenticated: allowsLoose ? undefined : () => useCartStore.getState().addItem(product, 1),
-    })
-    if (!signedIn) return
     if (allowsLoose) {
       setModalOpen(true)
       return
@@ -97,52 +82,18 @@ export default function CartAddControl({
   }
 
   const handleLooseConfirm = async ({ fullPackQty, looseUnitQty, totalUnits }) => {
-    if (!totalUnits) {
-      await run(() =>
-        setLooseQty(product.id, { fullPackQty: 0, looseUnitQty: 0, totalUnits: 0 }),
-      )
-    } else {
-      await run(() =>
-        addItem(looseProduct, {
-          loose: true,
-          fullPackQty,
-          looseUnitQty,
-          totalUnits,
-        }),
-      )
-    }
+    await run(() =>
+      addItem(product, {
+        loose: true,
+        fullPackQty,
+        looseUnitQty,
+        totalUnits,
+      }),
+    )
     setModalOpen(false)
   }
 
-  const handleLooseLiveChange = async ({ fullPackQty, looseUnitQty, totalUnits }) => {
-    const unitsPerPack = getProductUnitsPerPack(looseProduct)
-    const nextTotal =
-      totalUnits ?? Math.max(0, fullPackQty) * unitsPerPack + Math.max(0, looseUnitQty)
-
-    if (!nextTotal) {
-      await run(() =>
-        setLooseQty(product.id, { fullPackQty: 0, looseUnitQty: 0, totalUnits: 0 }),
-      )
-      setModalOpen(false)
-      return
-    }
-
-    await run(() =>
-      setLooseQty(product.id, {
-        fullPackQty: Math.max(0, fullPackQty),
-        looseUnitQty: Math.max(0, looseUnitQty),
-        totalUnits: nextTotal,
-      }),
-    )
-  }
-
-  const looseSummary = looseCartLine ? formatLooseCartSummary(cartItem) : null
-  const inCart = Boolean(cartItem) && (cartQty > 0 || looseCartLine)
-  const modalLiveUpdate = inCart && allowsLoose
-  const modalInitial = useMemo(
-    () => resolveLooseCountsFromCartLine(cartItem, product),
-    [cartItem, product],
-  )
+  const looseSummary = cartItem?.looseQuantity ? formatLooseCartSummary(cartItem) : null
   const widthClass = fullWidth ? 'w-full' : ''
 
   return (
@@ -167,7 +118,7 @@ export default function CartAddControl({
           </div>
         )}
 
-        {!inCart ? (
+        {cartQty === 0 ? (
           <button
             type="button"
             disabled={disabled}
@@ -242,13 +193,10 @@ export default function CartAddControl({
       {modalOpen && (
         <LooseQuantityModal
           product={looseProduct}
-          cartLine={cartItem}
-          liveUpdate={modalLiveUpdate}
           onClose={() => setModalOpen(false)}
           onConfirm={handleLooseConfirm}
-          onLiveChange={modalLiveUpdate ? handleLooseLiveChange : undefined}
-          initialFullPackQty={modalInitial.fullPackQty}
-          initialLooseUnitQty={modalInitial.looseUnitQty}
+          initialFullPackQty={cartItem?.fullPackQty ?? 0}
+          initialLooseUnitQty={cartItem?.looseUnitQty ?? 0}
           saving={pending}
         />
       )}

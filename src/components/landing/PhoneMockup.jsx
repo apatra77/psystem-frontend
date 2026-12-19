@@ -96,7 +96,7 @@ export default function PhoneMockup() {
             <div className="flex items-center justify-between mb-2.5">
               <div>
                 <div className="text-[8px] text-white/60 font-medium">Good morning, Rahul 👋</div>
-                <div className="text-[10px] font-black text-white tracking-tight whitespace-nowrap">RG MEDICURE</div>
+                <div className="text-[13px] font-black text-white tracking-tight">MEDIQ</div>
               </div>
               <div className="flex gap-1.5">
                 {[Bell, User].map((Icon, i) => (

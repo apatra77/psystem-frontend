@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { CATEGORIES, PRODUCTS, productMatchesAnyShopBrand } from '@/shared/mocks/catalog'
 import { memoizeDerived } from './memoize'
 import { resolveCustomerProductStock } from '@/modules/customer/utils/looseQuantity'
 
@@ -15,19 +16,6 @@ const DEFAULT_FILTERS = {
 
 const etaMinutes = (eta) => Number(String(eta).match(/\d+/)?.[0] ?? 999)
 
-const normalizeBrandKey = (value) =>
-  String(value ?? '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-
-/** Match a product's manufacturer (`groupName`) against selected brand names from GET /api/groups. */
-export function productMatchesAnyBrand(product, brands) {
-  const key = normalizeBrandKey(product?.groupName)
-  if (!key) return false
-  return brands.some((brand) => normalizeBrandKey(brand) === key)
-}
-
 /**
  * Filtering + sorting, memoised on (products, filters) so `results()` hands back
  * the same array reference until one of them actually changes. Without this,
@@ -38,7 +26,7 @@ const computeResults = memoizeDerived((products, f) => {
   const list = products.filter((p) => {
     if (q && !`${p.name} ${p.brand} ${p.desc}`.toLowerCase().includes(q)) return false
     if (f.category !== 'all' && p.cat !== f.category) return false
-    if (f.brands.length && !productMatchesAnyBrand(p, f.brands)) return false
+    if (f.brands.length && !productMatchesAnyShopBrand(p, f.brands)) return false
     if (p.price < f.minPrice || p.price > f.maxPrice) return false
     if (p.rating < f.minRating) return false
     if (f.inStockOnly && !resolveCustomerProductStock(p, p.stock).inStock) return false
@@ -53,14 +41,11 @@ const computeResults = memoizeDerived((products, f) => {
   return sorted
 })
 
-/** Catalog + search filters. Everything here is filled from the product APIs. */
+/** Catalog + search filters. Swap the arrays for API results without touching the pages. */
 export const useCatalogStore = create((set, get) => ({
-  products: [],
-  categories: [],
+  products: PRODUCTS,
+  categories: CATEGORIES,
   categoriesLoaded: false,
-  brands: [],
-  brandsLoaded: false,
-  totalProducts: null,
   wishlist: [],
   filters: { ...DEFAULT_FILTERS },
   loading: false,
@@ -92,13 +77,18 @@ export const useCatalogStore = create((set, get) => ({
     }),
 
   /** Replace the catalog with live API products (used on search / browse). */
-  setProductsFromApi: (incoming) => set({ products: incoming ?? [], apiCatalogLoaded: true }),
+  setProductsFromApi: (incoming) =>
+    set((s) => {
+      if (!incoming?.length) return s
+      return { products: incoming, apiCatalogLoaded: true }
+    }),
 
-  setCategoriesFromApi: (incoming) => set({ categories: incoming ?? [], categoriesLoaded: true }),
-
-  setBrandsFromApi: (incoming) => set({ brands: incoming ?? [], brandsLoaded: true }),
-
-  setTotalProducts: (totalProducts) => set({ totalProducts }),
+  /** Replace mock categories with live API categories. */
+  setCategoriesFromApi: (incoming) =>
+    set((s) => {
+      if (!incoming?.length) return s
+      return { categories: incoming, categoriesLoaded: true }
+    }),
 
   setLoading: (loading) => set({ loading }),
 

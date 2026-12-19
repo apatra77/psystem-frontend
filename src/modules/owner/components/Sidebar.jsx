@@ -110,7 +110,7 @@ export default function Sidebar() {
         </span>
         {expanded && (
           <>
-            <span className="font-extrabold text-sm tracking-tight text-white whitespace-nowrap">RG MEDICURE</span>
+            <span className="font-extrabold text-lg tracking-tight text-white whitespace-nowrap">MEDIQ</span>
             <span
               className="text-[9.5px] font-extrabold tracking-wide px-[7px] py-[3px] rounded-[7px] whitespace-nowrap"
               style={{

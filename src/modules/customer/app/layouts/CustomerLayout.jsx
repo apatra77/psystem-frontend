@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { Outlet } from 'react-router-dom'
 import CustomerHeader from '@/modules/customer/components/CustomerHeader'
 import CustomerFooter from '@/modules/customer/components/CustomerFooter'
-import { useAuthStore } from '@/app/store/authStore'
 import { useCartStore } from '@/app/store/cartStore'
 import { colors } from '@/app/themes/colors'
 
@@ -18,12 +17,9 @@ import { colors } from '@/app/themes/colors'
  * container, which silently breaks `position: sticky` on the header.
  */
 export default function CustomerLayout() {
-  const token = useAuthStore((s) => s.token)
-
   useEffect(() => {
-    if (!token) return
     useCartStore.getState().loadCart({ silent: true })
-  }, [token])
+  }, [])
 
   return (
     <div

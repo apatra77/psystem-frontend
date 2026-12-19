@@ -3,7 +3,7 @@ import { ROUTES } from './routes'
 
 /** Post-login landing route per role. */
 export const ROLE_HOME = {
-  [ROLES.ADMIN]: ROUTES.admin.dashboard,
+  [ROLES.ADMIN]: ROUTES.owner.dashboard,
   [ROLES.CUSTOMER]: ROUTES.customer.home,
 }
 

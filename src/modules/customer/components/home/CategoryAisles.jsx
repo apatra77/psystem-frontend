@@ -18,8 +18,6 @@ export default function CategoryAisles() {
   const categoriesLoaded = useCatalogStore((s) => s.categoriesLoaded)
   const categoryPath = (slug) => buildPath(PATHS.customer.category, { slug })
 
-  if (categoriesLoaded && categories.length === 0) return null
-
   return (
     <section className={`${SECTION_MAX} ${SECTION_X} relative z-10 pt-11`} aria-labelledby="aisles-title">
       <div className="mb-5 flex items-baseline justify-between gap-4">

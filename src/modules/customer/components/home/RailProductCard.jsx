@@ -1,4 +1,4 @@
-import { memo, useState } from 'react'
+import { memo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PATHS } from '@/app/router/paths'
 import { useCatalogStore } from '@/app/store/catalogStore'
@@ -29,7 +29,15 @@ function RailProductCard({ product, accent = colors.accent }) {
       tabIndex={0}
     >
       <div className="relative h-[118px] overflow-hidden rounded-[12px]" aria-hidden="true">
-        <RailProductImage key={product.imageUrl} src={product.imageUrl} name={product.name} accent={accent} />
+        <div
+          className="flex h-full w-full items-center justify-center text-[34px] font-extrabold"
+          style={{
+            background: `radial-gradient(circle at 30% 25%, ${accent}30, rgba(255,255,255,0.03) 72%)`,
+            color: `${accent}cc`,
+          }}
+        >
+          {product.name.charAt(0)}
+        </div>
         {product.off > 0 && (
           <span
             className="absolute left-2 top-2 rounded-full px-2.5 py-1 text-[10px] font-extrabold tracking-[0.05em]"
@@ -53,25 +61,8 @@ function RailProductCard({ product, accent = colors.accent }) {
         >
           {product.name}
         </h3>
-        <ProductMetaStack product={product} size="sm" fallback={product.pack || '—'} showGeneric={false} />
+        <ProductMetaStack product={product} size="sm" fallback={product.pack || '—'} />
       </div>
-
-      {product.description && (
-        <p
-          className="text-[12px] leading-[18px]"
-          style={{
-            color: colors.textSecondary,
-            display: '-webkit-box',
-            WebkitLineClamp: 3,
-            lineClamp: 3,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
-          title={product.description}
-        >
-          {product.description}
-        </p>
-      )}
 
       {product.chip && (
         <p
@@ -97,47 +88,6 @@ function RailProductCard({ product, accent = colors.accent }) {
         <CartAddControl product={product} className="ml-auto shrink-0" />
       </div>
     </article>
-  )
-}
-
-/**
- * Product photo, shown whole (contain) on the card's dark tile. Falls back to the
- * initial-letter tile when there is no URL or the image fails; a failed image is
- * never retried. Remount (via `key`) when the URL changes to reset the state.
- */
-function RailProductImage({ src, name, accent }) {
-  const [status, setStatus] = useState(src ? 'loading' : 'error')
-
-  if (status === 'error') {
-    return (
-      <div
-        className="flex h-full w-full items-center justify-center text-[34px] font-extrabold"
-        style={{
-          background: `radial-gradient(circle at 30% 25%, ${accent}30, rgba(255,255,255,0.03) 72%)`,
-          color: `${accent}cc`,
-        }}
-      >
-        {name.charAt(0)}
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex h-full w-full items-center justify-center" style={{ background: '#172b24' }}>
-      {status === 'loading' && (
-        <div className="absolute inset-0 animate-pulse" style={{ background: 'rgba(255,255,255,0.04)' }} />
-      )}
-      <img
-        src={src}
-        alt={name}
-        loading="lazy"
-        decoding="async"
-        onLoad={() => setStatus('loaded')}
-        onError={() => setStatus('error')}
-        className="block h-full w-full object-contain object-center transition-opacity duration-200"
-        style={{ opacity: status === 'loaded' ? 1 : 0 }}
-      />
-    </div>
   )
 }
 

@@ -8,7 +8,6 @@ import { getAccessToken } from '@/shared/api/tokenBridge'
 import { isJwtExpired } from '@/shared/api/jwt'
 import { msg } from '@/shared/messages/messages'
 import SplashGate from '@/shared/components/feedback/SplashGate'
-import { isAdminPortalPath } from '@/services/authSession'
 
 const TOKEN_CHECK_MS = 30_000
 
@@ -18,8 +17,7 @@ const TOKEN_CHECK_MS = 30_000
  *     call — see authStore.bootstrap),
  *  2. resets the auto-logout timer on user activity,
  *  3. surfaces a toast when the session expires,
- *  4. redirects to the public landing page when the customer token expires
- *     (route access itself is enforced by CustomerAuthGuard / the admin router),
+ *  4. redirects to the public landing page when the token is expired,
  *  5. holds the branded splash screen until step 1 resolves.
  */
 export default function AuthProvider({ children }) {
@@ -36,6 +34,20 @@ export default function AuthProvider({ children }) {
 
   useEffect(() => { bootstrap() }, [bootstrap])
 
+  /* No authToken → public landing page (Sign In / Get Started). */
+  useEffect(() => {
+    if (!bootstrapped) return
+    if (location.pathname === ROUTES.root) return
+
+    const needsAuth =
+      location.pathname.startsWith('/customer') ||
+      location.pathname.startsWith('/owner')
+
+    if (needsAuth && !getAccessToken()) {
+      navigate(ROUTES.root, { replace: true })
+    }
+  }, [bootstrapped, location.pathname, navigate, token])
+
   useEffect(() => {
     if (!token || !ENABLE_IDLE_AUTO_LOGOUT) return undefined
     const onActivity = () => touchSession()
@@ -47,7 +59,7 @@ export default function AuthProvider({ children }) {
     if (!sessionExpired) return
     toastError(msg('auth.sessionExpired'))
     clearSessionExpired()
-    if (location.pathname !== ROUTES.root && !isAdminPortalPath(location.pathname)) {
+    if (location.pathname !== ROUTES.root) {
       navigate(ROUTES.root, { replace: true })
     }
   }, [sessionExpired, toastError, clearSessionExpired, navigate, location.pathname])

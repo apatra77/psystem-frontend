@@ -135,7 +135,7 @@ export default function DoctorsList() {
   } = useAdminDoctorsQuery({ search, specialtyId, status, page, pageSize: DOCTORS_PAGE_SIZE })
 
   useEffect(() => {
-    if (prevPathRef.current !== '/admin/doctors' && location.pathname === '/admin/doctors') {
+    if (prevPathRef.current !== '/owner/doctors' && location.pathname === '/owner/doctors') {
       reload()
     }
     prevPathRef.current = location.pathname
@@ -204,7 +204,7 @@ export default function DoctorsList() {
         </div>
         <button
           type="button"
-          onClick={() => navigate('/admin/doctors/add')}
+          onClick={() => navigate('/owner/doctors/add')}
           className="inline-flex items-center justify-center gap-1.5 rounded-[14px] px-6 py-3 text-[13px] font-extrabold cursor-pointer whitespace-nowrap self-start xl:self-auto flex-shrink-0"
           style={{
             background: colors.accent,
@@ -304,7 +304,7 @@ export default function DoctorsList() {
                 const timings = getDoctorTimingRows(doctor)
                 return (
                   <div key={doctor.id} className="rounded-[14px] p-3.5" style={{ background: 'rgba(255,255,255,0.03)', border: `1px solid ${colors.borderSubtle}` }}>
-                    <button type="button" onClick={() => navigate(`/admin/doctors/${doctor.id}`)} className="flex items-center gap-3 text-left w-full cursor-pointer">
+                    <button type="button" onClick={() => navigate(`/owner/doctors/${doctor.id}`)} className="flex items-center gap-3 text-left w-full cursor-pointer">
                       {doctor.imageUrl ? (
                         <img src={doctor.imageUrl} alt="" className="w-[40px] h-[40px] rounded-full object-cover" />
                       ) : (
@@ -330,7 +330,7 @@ export default function DoctorsList() {
                     <div className="mt-3 flex justify-end gap-1">
                       <button
                         type="button"
-                        onClick={() => navigate(`/admin/doctors/${doctor.id}/edit`)}
+                        onClick={() => navigate(`/owner/doctors/${doctor.id}/edit`)}
                         className="w-[30px] h-[30px] rounded-[9px] flex items-center justify-center cursor-pointer hover:bg-white/8 hover:text-white transition-colors"
                         style={{ color: colors.textSecondary }}
                         aria-label={`Edit ${doctor.name}`}
@@ -339,7 +339,7 @@ export default function DoctorsList() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => navigate(`/admin/doctors/${doctor.id}`)}
+                        onClick={() => navigate(`/owner/doctors/${doctor.id}`)}
                         className="w-[30px] h-[30px] rounded-[9px] flex items-center justify-center cursor-pointer hover:bg-white/8 hover:text-white transition-colors"
                         style={{ color: colors.textSecondary }}
                         aria-label={`View ${doctor.name}`}
@@ -374,7 +374,7 @@ export default function DoctorsList() {
                         <td className="px-4 py-2.5">
                           <button
                             type="button"
-                            onClick={() => navigate(`/admin/doctors/${doctor.id}`)}
+                            onClick={() => navigate(`/owner/doctors/${doctor.id}`)}
                             className="flex items-center gap-3 text-left cursor-pointer min-w-0"
                           >
                             {doctor.imageUrl ? (
@@ -411,7 +411,7 @@ export default function DoctorsList() {
                           <div className="inline-flex items-center justify-center gap-1">
                             <button
                               type="button"
-                              onClick={() => navigate(`/admin/doctors/${doctor.id}/edit`)}
+                              onClick={() => navigate(`/owner/doctors/${doctor.id}/edit`)}
                               className="w-[30px] h-[30px] rounded-[9px] flex items-center justify-center cursor-pointer hover:bg-white/8 hover:text-white transition-colors"
                               style={{ color: colors.textSecondary }}
                               aria-label={`Edit ${doctor.name}`}
@@ -420,7 +420,7 @@ export default function DoctorsList() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => navigate(`/admin/doctors/${doctor.id}`)}
+                              onClick={() => navigate(`/owner/doctors/${doctor.id}`)}
                               className="w-[30px] h-[30px] rounded-[9px] flex items-center justify-center cursor-pointer hover:bg-white/8 hover:text-white transition-colors"
                               style={{ color: colors.textSecondary }}
                               aria-label={`View ${doctor.name}`}

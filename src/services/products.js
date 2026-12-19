@@ -1,6 +1,5 @@
 import { authFetch, authHeaders, getErrorMessage, parseJsonResponse, PRODUCT_API_BASE } from './api'
 import { notifyUnauthorized } from '@/shared/api/tokenBridge'
-import { resolveProductImageUrl } from './productImages'
 import {
   resolveCustomerProductStock,
   resolveProductLooseMeta,
@@ -211,7 +210,7 @@ export function mapPurchaseTaxFromApi(item) {
 
 export function toTaxSelectOptions(groups) {
   return groups.map((group) => ({
-    value: String(group.id),
+    value: group.code || group.id,
     label: group.code || group.name,
   }))
 }
@@ -363,10 +362,7 @@ export function mapProductFromApi(item, categories = []) {
       pick(item, 'rx', 'requiresPrescription', 'prescriptionRequired', 'isPrescriptionRequired'),
     ),
     status: resolveStatus(item),
-    imageUrl: resolveProductImageUrl(
-      pick(item, 'imageUrl', 'image', 'photoUrl', 'thumbnailUrl', 'productImageUrl') ?? '',
-    ),
-    imageType: pick(item, 'imageType', 'imageContentType', 'contentType') ?? null,
+    imageUrl: pick(item, 'imageUrl', 'image', 'photoUrl', 'thumbnailUrl'),
   }
 }
 
@@ -392,13 +388,9 @@ export function mapProductToCustomerCatalog(item, categories = []) {
   const price = base.price
   const off = mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0
 
-  const resolvedImage = base.imageUrl || resolveProductImageUrl(pick(item, 'imageUrl', 'image', 'photoUrl') ?? '')
-
   return {
     ...base,
-    imageUrl: resolvedImage,
-    image: resolvedImage,
-    brand: pick(item, 'genericName', 'brand') ?? '',
+    brand: pick(item, 'genericName', 'brand') ?? 'MEDIQ',
     pack: formatPackingLabel(packings[0]),
     desc: pick(item, 'description', 'desc') ?? '',
     off,
@@ -418,15 +410,13 @@ export function mapProductToRailItem(product) {
   const mrp = product.mrp || product.price
   const price = product.price
   const off = product.off ?? (mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0)
-  const genericName = product.brand || null
+  const genericName = product.brand && product.brand !== 'MEDIQ' ? product.brand : null
 
   return {
     id: product.id,
     name: product.name,
     brand: product.brand ?? '',
     groupName: product.groupName ?? '',
-    imageUrl: product.imageUrl || '',
-    description: product.desc?.trim() || '',
     pack: product.pack ?? '—',
     price,
     mrp,
@@ -761,11 +751,8 @@ export function buildCreateProductPayload({
   mrp,
   price,
   genericName,
-  categoryId,
   categoryName,
   groupName,
-  purchTaxId,
-  salesTaxId,
   purchTaxCode,
   salesTaxCode,
   stockQty,
@@ -780,7 +767,9 @@ export function buildCreateProductPayload({
 
   const payload = {
     productName,
-    description: description ?? '',
+    description,
+    salesTaxCode,
+    purchTaxCode,
     packType,
     stockQuantityPerPack: Number(stockQty),
     stockUnit,
@@ -788,30 +777,13 @@ export function buildCreateProductPayload({
     fullPackQuantity: Number(fullPackQty),
     mrp: Number(mrp),
     price: Number(price),
-    looseUnitQuantity: 0,
-  }
-
-  if (categoryId != null && categoryId !== '') {
-    payload.categoryId = Number(categoryId) || categoryId
-  } else {
-    const trimmedCategory = categoryName?.trim()
-    if (trimmedCategory) payload.categoryName = trimmedCategory
-  }
-
-  if (salesTaxId != null && salesTaxId !== '') {
-    payload.salesTaxId = Number(salesTaxId) || salesTaxId
-  } else if (salesTaxCode) {
-    payload.salesTaxCode = salesTaxCode
-  }
-
-  if (purchTaxId != null && purchTaxId !== '') {
-    payload.purchTaxId = Number(purchTaxId) || purchTaxId
-  } else if (purchTaxCode) {
-    payload.purchTaxCode = purchTaxCode
   }
 
   const trimmedGeneric = genericName?.trim()
   if (trimmedGeneric) payload.genericName = trimmedGeneric
+
+  const trimmedCategory = categoryName?.trim()
+  if (trimmedCategory) payload.categoryName = trimmedCategory
 
   const trimmedGroup = groupName?.trim()
   if (trimmedGroup) payload.groupName = trimmedGroup
@@ -828,33 +800,6 @@ export function buildCreateProductPayload({
   return payload
 }
 
-function buildProductMultipartFormData(productPayload, imageFile) {
-  const formData = new FormData()
-  const productJson = JSON.stringify(productPayload)
-  // Plain text parts — Blobs show as "(binary)" and bind as MultipartFile (breaks String fields).
-  formData.append('productJson', productJson)
-  // Postman sends the same JSON under `product` (text); include for controllers that read that name.
-  formData.append('product', productJson)
-  if (imageFile instanceof File) {
-    formData.append('image', imageFile)
-  }
-  return formData
-}
-
-async function submitProductMultipart(method, path, productPayload, imageFile) {
-  const formData = buildProductMultipartFormData(productPayload, imageFile)
-  const res = await fetch(`${PRODUCT_API_BASE}${path}`, {
-    method,
-    headers: authHeaders(),
-    body: formData,
-  })
-
-  const data = await parseJsonResponse(res)
-  if (res.status === 401) notifyUnauthorized()
-  if (!res.ok) throw new Error(getErrorMessage(data, res.status))
-  return data
-}
-
 export function buildUpdateProductPayload(basePayload, { productId } = {}) {
   if (productId == null || productId === '') return basePayload
   return {
@@ -863,11 +808,7 @@ export function buildUpdateProductPayload(basePayload, { productId } = {}) {
   }
 }
 
-export async function createProduct(payload, { imageFile } = {}) {
-  if (imageFile instanceof File) {
-    return submitProductMultipart('POST', '/api/products', payload, imageFile)
-  }
-
+export async function createProduct(payload) {
   return authFetch(
     '/api/products',
     {
@@ -878,16 +819,7 @@ export async function createProduct(payload, { imageFile } = {}) {
   )
 }
 
-export async function updateProduct(productId, payload, { imageFile } = {}) {
-  if (imageFile instanceof File) {
-    return submitProductMultipart(
-      'PUT',
-      `/api/products/${encodeURIComponent(productId)}`,
-      payload,
-      imageFile,
-    )
-  }
-
+export async function updateProduct(productId, payload) {
   return authFetch(
     `/api/products/${encodeURIComponent(productId)}`,
     {
@@ -985,6 +917,8 @@ export function mapProductDetailToFormDraft(detail, categories = []) {
     groupName: d.groupName ?? '',
     description: d.description ?? '',
     cat,
+    purchaseTax: d.purchTaxCode ?? '',
+    salesTax: d.salesTaxCode ?? '',
     packType,
     price: d.price != null ? String(d.price) : '',
     mrp: d.mrp != null ? String(d.mrp) : '',
@@ -1001,17 +935,6 @@ export function mapProductDetailToFormDraft(detail, categories = []) {
       allowsLoose && looseUnitQuantity != null && !Number.isNaN(Number(looseUnitQuantity))
         ? String(Number(looseUnitQuantity))
         : '',
-    imageUrl: resolveProductImageUrl(
-      pick(d, 'imageUrl', 'image', 'photoUrl', 'thumbnailUrl', 'productImageUrl') ?? '',
-    ),
-    purchaseTax:
-      d.purchTaxId != null && d.purchTaxId !== ''
-        ? String(d.purchTaxId)
-        : d.purchTaxCode ?? '',
-    salesTax:
-      d.salesTaxId != null && d.salesTaxId !== ''
-        ? String(d.salesTaxId)
-        : d.salesTaxCode ?? '',
   }
 }
 

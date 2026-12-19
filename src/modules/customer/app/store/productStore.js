@@ -1,6 +1,6 @@
 import { create } from 'zustand'
-import { PAGE_SIZE, SORT_OPTIONS } from '@/app/constants/app'
-import { productMatchesAnyBrand } from './catalogStore'
+import { PRODUCTS, SORT_OPTIONS, productMatchesAnyShopBrand } from '@/shared/mocks/catalog'
+import { PAGE_SIZE } from '@/app/constants/app'
 import { resolveCustomerProductStock } from '@/modules/customer/utils/looseQuantity'
 
 const DEFAULT_FILTERS = {
@@ -16,7 +16,7 @@ const discountOf = (p) => (p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.m
  * Pages read `results()` / `paged()` — swap `items` for API data and nothing else changes.
  */
 export const useProductStore = create((set, get) => ({
-  items: [],
+  items: PRODUCTS,
   sortOptions: SORT_OPTIONS,
   filters: { ...DEFAULT_FILTERS },
   page: 1,
@@ -50,7 +50,7 @@ export const useProductStore = create((set, get) => ({
     const list = items.filter((p) => {
       if (q && !`${p.name} ${p.brand} ${p.desc}`.toLowerCase().includes(q)) return false
       if (f.category !== 'all' && p.cat !== f.category) return false
-      if (f.brands.length && !productMatchesAnyBrand(p, f.brands)) return false
+      if (f.brands.length && !productMatchesAnyShopBrand(p, f.brands)) return false
       if (p.price < f.minPrice || p.price > f.maxPrice) return false
       if (p.rating < f.minRating) return false
       if (discountOf(p) < f.minDiscount) return false

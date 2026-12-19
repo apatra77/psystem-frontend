@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Camera, Eye, Info } from 'lucide-react'
+import { Camera, Info } from 'lucide-react'
 import PortalModal, { ModalFieldLabel, ModalInput, ModalSelect, ModalTextarea } from '../../components/PortalModal'
 import GenericNameAutocomplete from '../../components/GenericNameAutocomplete'
 import GroupNameAutocomplete from '../../components/GroupNameAutocomplete'
@@ -17,115 +17,6 @@ import {
   updateProduct,
 } from '@/services/products'
 import { colors } from '@/theme/colors'
-
-const MAX_PRODUCT_IMAGE_BYTES = 200 * 1024
-const ACCEPTED_PRODUCT_IMAGE_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png'])
-
-function validateProductImageFile(file) {
-  if (!file) return 'Choose a JPG or PNG image.'
-  if (!ACCEPTED_PRODUCT_IMAGE_TYPES.has(String(file.type).toLowerCase())) {
-    return 'Only JPG and PNG images are allowed.'
-  }
-  if (file.size > MAX_PRODUCT_IMAGE_BYTES) {
-    return 'Image must be 200 KB or smaller.'
-  }
-  return ''
-}
-
-function ProductPhotoField({ previewUrl, imageError, disabled, onSelectFile, onView }) {
-  const inputRef = useRef(null)
-  const [dragOver, setDragOver] = useState(false)
-
-  const openFilePicker = () => {
-    if (!disabled) inputRef.current?.click()
-  }
-
-  const handleFile = (file) => {
-    if (!file || disabled) return
-    onSelectFile(file)
-  }
-
-  const handleDrop = (event) => {
-    event.preventDefault()
-    setDragOver(false)
-    if (disabled) return
-    const file = event.dataTransfer.files?.[0]
-    handleFile(file)
-  }
-
-  return (
-    <div>
-      <div
-        role="button"
-        tabIndex={disabled ? -1 : 0}
-        onClick={openFilePicker}
-        onKeyDown={(event) => {
-          if (disabled) return
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault()
-            openFilePicker()
-          }
-        }}
-        onDragOver={(event) => {
-          event.preventDefault()
-          if (!disabled) setDragOver(true)
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={handleDrop}
-        className="w-full rounded-[12px] flex flex-col items-center justify-center gap-2 text-center px-4 py-4 cursor-pointer transition-colors"
-        style={{
-          border: `1.5px dashed ${dragOver ? colors.accent : 'rgba(255,255,255,0.2)'}`,
-          color: colors.textDim,
-          background: dragOver ? 'rgba(64,222,170,0.08)' : 'rgba(255,255,255,0.03)',
-          opacity: disabled ? 0.6 : 1,
-        }}
-      >
-        <input
-          ref={inputRef}
-          type="file"
-          accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-          className="hidden"
-          disabled={disabled}
-          onChange={(event) => handleFile(event.target.files?.[0])}
-        />
-
-        {previewUrl ? (
-          <img
-            src={previewUrl}
-            alt="Product"
-            className="max-h-[140px] max-w-full rounded-[10px] object-contain"
-            style={{ border: '1px solid rgba(255,255,255,0.12)' }}
-          />
-        ) : (
-          <>
-            <Camera size={22} style={{ color: colors.accent }} />
-            <div className="text-[12px] font-bold text-white">Drop a product photo</div>
-          </>
-        )}
-
-        <div className="text-[10.5px] font-medium" style={{ color: colors.textDim }}>
-          JPG or PNG · max 200 KB
-        </div>
-
-        {previewUrl ? (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation()
-              onView()
-            }}
-            className="inline-flex items-center gap-1.5 text-[11px] font-extrabold cursor-pointer"
-            style={{ color: colors.accent }}
-          >
-            <Eye size={14} />
-            View image
-          </button>
-        ) : null}
-      </div>
-      <FieldError message={imageError} />
-    </div>
-  )
-}
 
 const EMPTY_DRAFT = {
   name: '',
@@ -342,10 +233,6 @@ export default function ProductFormModal() {
   const [saving, setSaving] = useState(false)
   const [fieldErrors, setFieldErrors] = useState({})
   const [saveError, setSaveError] = useState(null)
-  const [imageFile, setImageFile] = useState(null)
-  const [imagePreview, setImagePreview] = useState('')
-  const [imageError, setImageError] = useState('')
-  const localPreviewRef = useRef('')
 
   const categoryOptions = useMemo(
     () => categories.map((c) => ({ value: String(c.id), label: c.categoryName ?? c.name })),
@@ -413,29 +300,12 @@ export default function ProductFormModal() {
 
   useEffect(() => {
     if (!productDetail) return
-    const mapped = mapProductDetailToFormDraft(productDetail, categories)
-    setDraft(mapped)
-    setImageFile(null)
-    setImageError('')
-    if (localPreviewRef.current) {
-      URL.revokeObjectURL(localPreviewRef.current)
-      localPreviewRef.current = ''
-    }
-    setImagePreview(mapped.imageUrl || '')
+    setDraft(mapProductDetailToFormDraft(productDetail, categories))
   }, [productDetail, categories])
-
-  useEffect(
-    () => () => {
-      if (localPreviewRef.current) {
-        URL.revokeObjectURL(localPreviewRef.current)
-      }
-    },
-    [],
-  )
 
   const returnTo = useMemo(() => {
     const candidate = location.state?.returnTo
-    return typeof candidate === 'string' && candidate.startsWith('/admin/') ? candidate : '/admin/products'
+    return typeof candidate === 'string' && candidate.startsWith('/owner') ? candidate : '/owner/products'
   }, [location.state?.returnTo])
 
   const close = () => navigate(returnTo)
@@ -515,8 +385,8 @@ export default function ProductFormModal() {
     const genericName = draft.genericName.trim()
     const groupName = draft.groupName.trim()
     const description = draft.description.trim()
-    const selectedCategory = categories.find((c) => String(c.id) === String(draft.cat))
-    const categoryName = selectedCategory?.categoryName ?? selectedCategory?.name ?? detail.categoryName ?? ''
+    const categoryName =
+      categories.find((c) => c.id === draft.cat)?.name ?? detail.categoryName ?? ''
     const stockUnit = draft.stockUnit.trim()
     const packType = draft.packType.trim()
     const sellingPrice = draft.price
@@ -529,14 +399,6 @@ export default function ProductFormModal() {
       return
     }
 
-    if (imageFile) {
-      const imageValidation = validateProductImageFile(imageFile)
-      if (imageValidation) {
-        setImageError(imageValidation)
-        return
-      }
-    }
-
     const basePayload = buildCreateProductPayload({
       productName,
       description,
@@ -544,10 +406,9 @@ export default function ProductFormModal() {
       price: sellingPrice,
       genericName,
       groupName,
-      categoryId: draft.cat,
-      categoryName: draft.cat ? '' : categoryName,
-      purchTaxId: draft.purchaseTax,
-      salesTaxId: draft.salesTax,
+      categoryName,
+      purchTaxCode: draft.purchaseTax,
+      salesTaxCode: draft.salesTax,
       stockQty: draft.stockPerPack,
       stockUnit,
       packType,
@@ -567,13 +428,13 @@ export default function ProductFormModal() {
           throw new Error('Product id is missing')
         }
         const payload = buildUpdateProductPayload(basePayload, { productId })
-        await updateProduct(productId, payload, { imageFile })
+        await updateProduct(productId, payload)
         await reloadProducts()
         close()
         return
       }
 
-      await createProduct(basePayload, { imageFile: imageFile ?? undefined })
+      await createProduct(basePayload)
       await reloadProducts()
       close()
     } catch (err) {
@@ -636,29 +497,20 @@ export default function ProductFormModal() {
         </div>
 
         <div className="flex-1 overflow-y-auto px-4 py-1 owner-scroll flex flex-col gap-3 min-h-0">
-        <ProductPhotoField
-          previewUrl={imagePreview}
-          imageError={imageError}
-          disabled={saving}
-          onView={() => {
-            if (imagePreview) window.open(imagePreview, '_blank', 'noopener,noreferrer')
+        <div
+          className="w-full min-h-[92px] rounded-[12px] flex flex-col items-center justify-center gap-1.5 text-center px-4 py-5"
+          style={{
+            border: '1.5px dashed rgba(255,255,255,0.2)',
+            color: colors.textDim,
+            background: 'rgba(255,255,255,0.03)',
           }}
-          onSelectFile={(file) => {
-            const message = validateProductImageFile(file)
-            if (message) {
-              setImageError(message)
-              return
-            }
-            setImageError('')
-            if (localPreviewRef.current) {
-              URL.revokeObjectURL(localPreviewRef.current)
-            }
-            const objectUrl = URL.createObjectURL(file)
-            localPreviewRef.current = objectUrl
-            setImageFile(file)
-            setImagePreview(objectUrl)
-          }}
-        />
+        >
+          <Camera size={22} style={{ color: colors.accent }} />
+          <div className="text-[12px] font-bold text-white">Drop a product photo</div>
+          <div className="text-[10.5px] font-medium" style={{ color: colors.textDim }}>
+            JPG, PNG up to 2MB
+          </div>
+        </div>
 
         <div className="grid grid-cols-2 gap-2">
           <div>

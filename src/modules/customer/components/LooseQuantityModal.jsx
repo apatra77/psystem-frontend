@@ -4,12 +4,13 @@ import PortalModal from '@/shared/ui/PortalModal'
 import Spinner from '@/shared/ui/Spinner'
 import {
   calcLooseLineAmounts,
+  clampLooseQuantities,
   formatLoosePackLine,
   formatLooseUnitLine,
-  getProductUnitsPerPack,
-  mergeLooseStockContext,
 } from '@/modules/customer/utils/looseQuantity'
+import { toast } from '@/app/store/uiStore'
 import { fmtDecimalINR } from '@/app/utils/format'
+import { msg } from '@/shared/messages/messages'
 import { colors } from '@/app/themes/colors'
 
 function QuantityRow({ icon: Icon, title, subtitle, value, onDecrease, onIncrease, disabled }) {
@@ -70,22 +71,14 @@ function QuantityRow({ icon: Icon, title, subtitle, value, onDecrease, onIncreas
 
 export default function LooseQuantityModal({
   product,
-  cartLine = null,
   onClose,
   onConfirm,
-  onLiveChange,
   initialFullPackQty = 0,
   initialLooseUnitQty = 0,
   saving = false,
-  liveUpdate = false,
 }) {
   const [fullPackQty, setFullPackQty] = useState(initialFullPackQty)
   const [looseUnitQty, setLooseUnitQty] = useState(initialLooseUnitQty)
-
-  const stockProduct = useMemo(
-    () => mergeLooseStockContext(product, cartLine),
-    [product, cartLine],
-  )
 
   useEffect(() => {
     setFullPackQty(initialFullPackQty)
@@ -93,8 +86,8 @@ export default function LooseQuantityModal({
   }, [initialFullPackQty, initialLooseUnitQty, product?.id])
 
   const amounts = useMemo(
-    () => calcLooseLineAmounts(stockProduct, fullPackQty, looseUnitQty),
-    [stockProduct, fullPackQty, looseUnitQty],
+    () => calcLooseLineAmounts(product, fullPackQty, looseUnitQty),
+    [product, fullPackQty, looseUnitQty],
   )
 
   const savings = Math.max(0, amounts.mrpTotal - amounts.subtotal)
@@ -106,44 +99,26 @@ export default function LooseQuantityModal({
     amounts.totalUnits === 1
       ? (product?.unitLabel ?? 'Unit').toLowerCase()
       : `${(product?.unitLabel ?? 'Unit').toLowerCase()}s`
-  const canSubmit = liveUpdate ? !saving : amounts.totalUnits > 0 && !saving
+  const canSubmit = amounts.totalUnits > 0 && !saving
 
-  const updateLooseQty = async (nextFull, nextLoose) => {
-    if (saving) return
+  const updateLooseQty = (nextFull, nextLoose) => {
+    const clamped = clampLooseQuantities(product, nextFull, nextLoose)
 
-    const fp = Math.max(0, Number(nextFull) || 0)
-    const lu = Math.max(0, Number(nextLoose) || 0)
-    const unitsPerPack = getProductUnitsPerPack(stockProduct)
-    const totalUnits = fp * unitsPerPack + lu
+    if (clamped.capped) {
+      const max =
+        clamped.fullPackQty < nextFull ? clamped.maxFullPacks : clamped.maxLooseUnits
+      if (max > 0) {
+        toast.error(msg('customer.maxQuantityReached', { max, name: product.name }))
+      }
+    }
 
-    setFullPackQty(fp)
-    setLooseUnitQty(lu)
-
-    if (!liveUpdate || !onLiveChange) return
-
-    await onLiveChange({
-      fullPackQty: fp,
-      looseUnitQty: lu,
-      totalUnits,
-    })
+    setFullPackQty(clamped.fullPackQty)
+    setLooseUnitQty(clamped.looseUnitQty)
   }
 
   const submit = () => {
-    if (saving) return
-    if (liveUpdate) {
-      onClose?.()
-      return
-    }
-    if (amounts.totalUnits <= 0) return
-    const fp = Math.max(0, fullPackQty)
-    const lu = Math.max(0, looseUnitQty)
-    const lineAmounts = calcLooseLineAmounts(stockProduct, fp, lu)
-    onConfirm?.({
-      ...lineAmounts,
-      fullPackQty: fp,
-      looseUnitQty: lu,
-      totalUnits: lineAmounts.totalUnits,
-    })
+    if (!canSubmit) return
+    onConfirm?.({ fullPackQty, looseUnitQty, ...amounts })
   }
 
   return (
@@ -241,8 +216,8 @@ export default function LooseQuantityModal({
               title="Full Pack"
               subtitle={formatLoosePackLine(product)}
               value={fullPackQty}
-              onDecrease={() => void updateLooseQty(fullPackQty - 1, looseUnitQty)}
-              onIncrease={() => void updateLooseQty(fullPackQty + 1, looseUnitQty)}
+              onDecrease={() => updateLooseQty(fullPackQty - 1, looseUnitQty)}
+              onIncrease={() => updateLooseQty(fullPackQty + 1, looseUnitQty)}
               disabled={saving}
             />
             <QuantityRow
@@ -250,8 +225,8 @@ export default function LooseQuantityModal({
               title="Loose Quantity"
               subtitle={formatLooseUnitLine(product)}
               value={looseUnitQty}
-              onDecrease={() => void updateLooseQty(fullPackQty, looseUnitQty - 1)}
-              onIncrease={() => void updateLooseQty(fullPackQty, looseUnitQty + 1)}
+              onDecrease={() => updateLooseQty(fullPackQty, looseUnitQty - 1)}
+              onIncrease={() => updateLooseQty(fullPackQty, looseUnitQty + 1)}
               disabled={saving}
             />
           </div>
@@ -303,12 +278,12 @@ export default function LooseQuantityModal({
             {saving ? (
               <>
                 <Spinner />
-                {liveUpdate ? 'Updating…' : 'Adding…'}
+                Adding…
               </>
             ) : (
               <>
                 <ShoppingCart size={16} strokeWidth={2.5} />
-                {liveUpdate ? 'Done' : 'Add to Cart'}
+                Add to Cart
               </>
             )}
           </button>
